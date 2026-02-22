@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Congelatore"/>
+<meta name="theme-color" content="#DC2626"/>
+<title>❄️ Congelatore Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<!-- Firebase SDK -->
+<script type="module">
+// ══════════════════════════════════════════════════════════════════════
+//  FIREBASE CONFIG — sostituisci con i tuoi valori da Firebase Console
+//  https://console.firebase.google.com → Impostazioni progetto → App web
+// ══════════════════════════════════════════════════════════════════════
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, collection, setDoc, getDoc, onSnapshot, deleteDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC_D_QQ4EjweXChNR0OUhO0BaZt-r8YfkI",
+  authDomain: "gestione-partita-68a15.firebaseapp.com",
+  projectId: "gestione-partita-68a15",
+  storageBucket: "gestione-partita-68a15.firebasestorage.app",
+  messagingSenderId: "644636505421",
+  appId: "1:644636505421:web:d63f06018cd92affbcf304",
+  measurementId: "G-NEP0RNCXDM"
+};
+
+const firebaseApp = initializeApp(FIREBASE_CONFIG);
+const db = getFirestore(firebaseApp);
+const auth = getAuth(firebaseApp);
+
+// Esponi globalmente per l'uso nel resto dello script
+window._FB = { db, doc, collection, setDoc, getDoc, onSnapshot, deleteDoc, writeBatch, serverTimestamp };
+window._FBAuth = { auth, signInAnonymously, onAuthStateChanged };
+window._FBReady = false;
+window._FBUserId = null;
+
+// Auth anonima — otteniamo un userId stabile per device
+signInAnonymously(auth).catch(function(e){
+  console.warn("Firebase Auth fallback:", e.message);
+});
+onAuthStateChanged(auth, function(user){
+  if(user){
+    window._FBUserId = user.uid;
+    window._FBReady = true;
+    // Se il boot è già stato chiamato, avvia la sync
+    if(window._bootDone) window._initFirebaseSync && window._initFirebaseSync();
+  }
+});
+</script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{height:100%;overflow:hidden;background:#F0F4F8;font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-overflow-scrolling:touch}
+#app{height:100%;display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top,0px)}
+#app>*{-webkit-user-select:none;user-select:none}
+input,select,textarea{-webkit-user-select:auto!important;user-select:auto!important;font-family:inherit}
+button{touch-action:manipulation;font-family:inherit;cursor:pointer;outline:none}
+::-webkit-scrollbar{display:none}
+*{-ms-overflow-style:none;scrollbar-width:none}
+input[type=date]{color-scheme:light;-webkit-appearance:none}
+
+.inp{width:100%;background:#fff;border:1.5px solid rgba(0,0,0,.12);border-radius:12px;color:#111827;padding:13px 14px;font-size:16px;font-family:inherit;font-weight:500;outline:none;-webkit-appearance:none;appearance:none;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.inp:focus{border-color:#DC2626;box-shadow:0 0 0 3px rgba(220,38,38,.12)}
+.sel{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7'%3E%3Cpath d='M1 1l4.5 5 4.5-5' stroke='%239CA3AF' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:36px}
+.lbl{display:block;font-size:11px;font-weight:700;color:#9CA3AF;letter-spacing:.6px;text-transform:uppercase;margin-bottom:7px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;font-weight:700;border:none;cursor:pointer;transition:opacity .12s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.btn:active{opacity:.7}
+.btn-primary{background:linear-gradient(135deg,#B91C1C,#DC2626,#EF4444);color:#fff;box-shadow:0 4px 16px rgba(220,38,38,.35)}
+.btn-ghost{background:#f9fafb;border:1.5px solid rgba(0,0,0,.12);color:#4B5563;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.btn-danger{background:rgba(220,38,38,.08);border:1.5px solid rgba(220,38,38,.22);color:#DC2626}
+.btn-green{background:rgba(5,150,105,.10);border:1.5px solid rgba(5,150,105,.25);color:#059669}
+.btn-blue{background:rgba(2,132,199,.10);border:1.5px solid rgba(2,132,199,.25);color:#0284C7}
+.btn-full{width:100%}
+.btn-lg{min-height:56px;font-size:16px;border-radius:16px;padding:0 22px}
+.btn-md{min-height:52px;font-size:16px;border-radius:14px;padding:0 18px}
+.btn-sm{min-height:44px;font-size:14px;border-radius:12px;padding:0 14px}
+.btn-sq{width:52px;height:52px;border-radius:10px;background:#f3f4f6;border:1.5px solid rgba(0,0,0,.09);color:#4B5563;font-size:18px;flex-shrink:0}
+.btn-sq.sm{width:38px;height:38px;font-size:15px}
+.btn-sq.danger{background:rgba(220,38,38,.08);border-color:rgba(220,38,38,.22);color:#DC2626}
+
+.chip{display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;flex-shrink:0;cursor:pointer;font-family:inherit;touch-action:manipulation;border:1px solid rgba(0,0,0,.08);background:#fff;color:#9CA3AF;box-shadow:0 1px 3px rgba(0,0,0,.08);transition:all .15s;min-height:38px}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:199;opacity:0;pointer-events:none;transition:opacity .28s}
+.overlay.show{opacity:1;pointer-events:all}
+.sheet{position:fixed;bottom:0;left:0;right:0;z-index:200;background:#fff;border-radius:24px 24px 0 0;border-top:1px solid rgba(0,0,0,.07);box-shadow:0 -8px 40px rgba(0,0,0,.14);max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateY(110%);transition:transform .34s cubic-bezier(.32,.72,0,1)}
+.sheet.open{transform:translateY(0)}
+.sheet-handle{width:40px;height:4px;background:rgba(0,0,0,.12);border-radius:99px;margin:14px auto 4px}
+.sheet-body{padding:14px 18px 8px}
+
+.card{background:#fff;border-radius:16px;overflow:hidden;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.card-top{display:flex;align-items:center;gap:12px;padding:13px 14px 10px;cursor:pointer}
+.card-ico{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.card-bottom{display:flex;align-items:center;gap:8px;padding:8px 12px 10px;border-top:1px solid rgba(0,0,0,.06);background:#fafafa}
+
+.nav{background:#fff;border-top:1px solid rgba(0,0,0,.08);display:flex;flex-shrink:0;box-shadow:0 -4px 20px rgba(0,0,0,.08);padding-bottom:env(safe-area-inset-bottom,0px)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 0 6px;border:none;background:none;color:#9CA3AF;font-size:8px;font-weight:700;letter-spacing:.5px;gap:3px;cursor:pointer;font-family:inherit;text-transform:uppercase;min-height:52px;transition:color .15s;touch-action:manipulation}
+.nav-btn.active{color:#DC2626}
+.nav-ico{font-size:21px;display:block}
+
+#fab{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 68px);width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,#B91C1C,#DC2626,#EF4444);border:none;color:#fff;font-size:34px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 28px rgba(220,38,38,.50);z-index:100;touch-action:manipulation;transition:transform .15s}
+#fab:active{transform:scale(.92)}
+#fab.hidden{display:none}
+
+#toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 16px);left:50%;transform:translateX(-50%) translateY(-10px);color:#fff;padding:11px 24px;border-radius:999px;font-size:14px;font-weight:700;z-index:9000;pointer-events:none;box-shadow:0 8px 32px rgba(0,0,0,.22);max-width:90vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0;transition:opacity .22s,transform .22s}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.dlg-wrap{position:fixed;inset:0;z-index:500;display:none;align-items:center;justify-content:center;padding:20px}
+.dlg-wrap.show{display:flex}
+.dlg-back{position:absolute;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.dlg-box{position:relative;z-index:1;background:#fff;border-radius:24px;padding:28px;width:100%;max-width:320px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.20);animation:slideUp .22s ease}
+
+.onboard{flex:1;overflow-y:auto;display:flex;flex-direction:column;align-items:center;background:linear-gradient(160deg,#fff 0%,#fef2f2 60%,#fff 100%);padding:48px 24px calc(env(safe-area-inset-bottom,0px) + 40px)}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 14px 8px}
+.stat-card{background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:18px;padding:18px 14px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+
+.qty-ctrl{display:flex;align-items:stretch;background:#fff;border:1.5px solid rgba(0,0,0,.12);border-radius:12px;overflow:hidden;height:54px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.qty-ctrl:focus-within{border-color:#DC2626}
+.qty-btn{width:52px;flex-shrink:0;height:100%;background:none;border:none;color:#4B5563;font-size:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
+.qty-inp{flex:1;min-width:0;background:none;border:none;outline:none;text-align:center;font-size:22px;font-weight:800;color:#111827;height:100%}
+
+.lotto-box{background:rgba(2,132,199,.05);border:1px solid rgba(2,132,199,.18);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.lotto-title{font-size:11px;font-weight:800;color:#0284C7;letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px}
+
+/* SYNC BRIDGE STYLES */
+.sync-badge{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:800;padding:2px 7px;border-radius:99px;letter-spacing:.3px}
+.sync-badge.prep{background:rgba(10,22,40,.10);color:#0A1628;border:1px solid rgba(10,22,40,.2)}
+.sync-badge.frigo{background:rgba(220,38,38,.10);color:#DC2626;border:1px solid rgba(220,38,38,.2)}
+
+.mep-card{background:#fff;border:1.5px solid rgba(10,22,40,.15);border-left:4px solid #0A1628;border-radius:14px;padding:12px 14px;margin-bottom:8px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.mep-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.06)}
+.mep-row:last-child{border-bottom:none}
+
+.sync-status{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700}
+.sync-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sync-dot.green{background:#059669}
+.sync-dot.red{background:#DC2626}
+.sync-dot.gray{background:#9CA3AF}
+
+@keyframes slideUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@supports (height:1dvh){.sheet{max-height:92dvh}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="loading" style="height:100%;background:#fff;display:flex;align-items:center;justify-content:center">
+    <div style="width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,#B91C1C,#DC2626,#EF4444);display:flex;align-items:center;justify-content:center;font-size:38px;box-shadow:0 8px 32px rgba(220,38,38,.35);animation:pulse 1.5s ease infinite">❄️</div>
+  </div>
+</div>
+<div class="overlay" id="overlay"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-body" id="sheet-body"></div>
+</div>
+<button class="btn hidden" id="fab" aria-label="Aggiungi">+</button>
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="dlg-wrap" id="dlg" role="alertdialog" aria-modal="true">
+  <div class="dlg-back" id="dlg-back"></div>
+  <div class="dlg-box">
+    <div style="font-size:42px;margin-bottom:12px">⚠️</div>
+    <div style="font-size:17px;font-weight:800;color:#111827;margin-bottom:8px">Conferma</div>
+    <div id="dlg-msg" style="font-size:14px;color:#4B5563;margin-bottom:24px;line-height:1.55"></div>
+    <div style="display:flex;gap:10px">
+      <button id="dlg-cancel" class="btn btn-ghost btn-md" style="flex:1">Annulla</button>
+      <button id="dlg-ok" class="btn btn-danger btn-md" style="flex:1">Conferma</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// ══════════════════════════════════════════════════════════════════════
+//  COSTANTI
+// ══════════════════════════════════════════════════════════════════════
+// ── MACRO-CATEGORIE CONGELATORE ──────────────────────────────────────
+var TIPI_BASE={
+  pesce:      {label:"Pesce",           ico:"🐟",col:"#1A56DB",bg:"rgba(26,86,219,.09)",   bd:"rgba(26,86,219,.25)"},
+  carni:      {label:"Carni",           ico:"🥩",col:"#991B1B",bg:"rgba(153,27,27,.09)",   bd:"rgba(153,27,27,.25)"},
+  verdure:    {label:"Verdure",         ico:"🌿",col:"#15803D",bg:"rgba(21,128,61,.09)",   bd:"rgba(21,128,61,.25)"},
+  salse:      {label:"Salse & Pipette", ico:"🍅",col:"#C2410C",bg:"rgba(194,65,12,.09)",   bd:"rgba(194,65,12,.25)"},
+  fondi:      {label:"Fondi & Brodi",   ico:"🍵",col:"#92400E",bg:"rgba(146,64,14,.09)",   bd:"rgba(146,64,14,.25)"},
+  sides:      {label:"Sides",           ico:"🍟",col:"#6D28D9",bg:"rgba(109,40,217,.09)",  bd:"rgba(109,40,217,.25)"},
+};
+var TIPI_DOLCI={
+  sfogliati:  {label:"Sfogliati",       ico:"🥐",col:"#B45309",bg:"rgba(180,83,9,.09)",   bd:"rgba(180,83,9,.25)"},
+  frolle:     {label:"Frolle",          ico:"🍪",col:"#D97706",bg:"rgba(217,119,6,.09)",  bd:"rgba(217,119,6,.25)"},
+  creme:      {label:"Creme",           ico:"🍮",col:"#7C3AED",bg:"rgba(124,58,237,.09)", bd:"rgba(124,58,237,.25)"},
+  confetture: {label:"Confetture",      ico:"🍓",col:"#DC2626",bg:"rgba(220,38,38,.09)",  bd:"rgba(220,38,38,.25)"},
+  lievitati:  {label:"Lievitati",       ico:"🍞",col:"#92400E",bg:"rgba(146,64,14,.09)",  bd:"rgba(146,64,14,.25)"},
+  gel:        {label:"Gel",             ico:"💎",col:"#0891B2",bg:"rgba(8,145,178,.09)",   bd:"rgba(8,145,178,.25)"},
+};
+
+function getTipi(){
+  if(S.profile&&S.profile.partita==="dolci")return TIPI_DOLCI;
+  return TIPI_BASE;
+}
+function getTipiKeys(){return Object.keys(getTipi());}
+function getTipo(k){var t=getTipi();return t[k]||TIPI_BASE[k]||TIPI_DOLCI[k]||TIPI_BASE.sides;}
+function getTipoDefault(){return getTipiKeys()[0];}
+
+var PARTITE={
+  antipasti:{label:"Antipasti",ico:"🥗",col:"#D97706",bg:"rgba(217,119,6,.09)",bd:"rgba(217,119,6,.25)"},
+  primi:    {label:"Primi",   ico:"🍝",col:"#B45309",bg:"rgba(180,83,9,.09)",  bd:"rgba(180,83,9,.25)"},
+  secondi:  {label:"Secondi",ico:"🥩",col:"#DC2626",bg:"rgba(220,38,38,.09)", bd:"rgba(220,38,38,.25)"},
+  dolci:    {label:"Pasticceria",ico:"🍮",col:"#9333EA",bg:"rgba(147,51,234,.09)",bd:"rgba(147,51,234,.25)"},
+  colazioni:{label:"Colazioni",ico:"🥐",col:"#059669",bg:"rgba(5,150,105,.09)",bd:"rgba(5,150,105,.25)"},
+  buffet:   {label:"Buffet", ico:"🍱",col:"#0284C7",bg:"rgba(2,132,199,.09)", bd:"rgba(2,132,199,.25)"},
+};
+var PK=Object.keys(PARTITE);
+var UNITS=["pz","porzioni","g","kg","ml","L","sacchetti","vasetti","buste","teglie","confezioni","bottiglie","fette","dosi"];
+var ACCT={
+  profile:"frz_profile_v6",
+  items:  function(pk){return"frz_items_"+pk+"_v2";},
+  orders: function(pk){return"frz_orders_"+pk+"_v2";},
+  checks: function(pk){return"frz_checks_"+pk+"_v2";},
+  spesa:  function(pk){return"frz_spesa_"+pk+"_v1";},
+};
+
+// ── SYNC BRIDGE KEY (condivisa con Mise en Place tramite Firestore + localStorage fallback) ──
+var BRIDGE_KEY="mep_sync_bridge_v1";
+// Struttura Firestore: /bridge/{partita} → {prods:[], frigo:[], lastUpdate}
+// I dati sono condivisi per partita — tutti i device sulla stessa partita vedono gli stessi dati
+
+var RED="#DC2626";var ICE="linear-gradient(135deg,#B91C1C,#DC2626,#EF4444)";
+var TX0="#111827";var TX1="#4B5563";var TX2="#9CA3AF";
+
+// ══════════════════════════════════════════════════════════════════════
+//  STATO
+// ══════════════════════════════════════════════════════════════════════
+var S={profile:null,items:[],orders:[],checks:[],spesa:[],tab:"home",filter:"mine",search:""};
+// Stato bridge in memoria (aggiornato da Firestore in tempo reale)
+var _bridgeCache={prods:[],frigo:[],lastUpdate:""};
+var _bridgeUnsubscribe=null;
+
+// ══════════════════════════════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════════════════════════════
+function pad2(n){return n<10?"0"+n:""+n;}
+function today(){var d=new Date();return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
+function uid(){return Date.now()+"-"+Math.floor(Math.random()*99999);}
+function isoWeek(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+4-(d.getDay()||7));var y=new Date(d.getFullYear(),0,1);return d.getFullYear()+"-W"+Math.ceil(((d-y)/864e5+1)/7);}
+function daysLeft(s){if(!s)return null;var p=s.split("-");var t=today().split("-");return Math.round((new Date(+p[0],+p[1]-1,+p[2])-new Date(+t[0],+t[1]-1,+t[2]))/864e5);}
+function expiryColor(d){if(d===null)return{col:TX2,bg:"rgba(156,163,175,.12)"};if(d<0)return{col:RED,bg:"rgba(220,38,38,.10)"};if(d<=14)return{col:"#D97706",bg:"rgba(217,119,6,.10)"};return{col:"#059669",bg:"rgba(5,150,105,.10)"};}
+function expiryLabel(d){if(d===null)return"";if(d<0)return"Scad. "+Math.abs(d)+"g fa";if(d===0)return"Scade oggi!";if(d===1)return"Domani";return d+" giorni";}
+function parseQty(raw){var n=parseFloat(String(raw==null?"0":raw).replace(",",".").trim());return(isNaN(n)||n<0)?0:Math.round(n*1000)/1000;}
+function fmtQty(n){var v=parseQty(n);return Number.isInteger(v)?String(v):v.toFixed(3).replace(/\.?0+$/,"");}
+function esc(s){if(s==null)return"";return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function findById(arr,id){for(var i=0;i<arr.length;i++){if(arr[i].id===id)return arr[i];}return null;}
+
+// ══════════════════════════════════════════════════════════════════════
+//  STORAGE — localStorage con sync Firestore
+// ══════════════════════════════════════════════════════════════════════
+var stor={
+  get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}},
+  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
+  rm:function(k){try{localStorage.removeItem(k);}catch(e){}},
+};
+
+// ── Helper Firestore ──
+function fbDoc(path){
+  if(!window._FB)return null;
+  var parts=path.split("/");
+  var d=window._FB.doc(window._FB.db,parts[0],parts[1]);
+  return d;
+}
+function fbSet(path,data){
+  if(!window._FB||!window._FBReady)return;
+  var d=fbDoc(path);
+  if(!d)return;
+  window._FB.setDoc(d,Object.assign({},data,{_updatedAt:new Date().toISOString()}),{merge:true})
+    .catch(function(e){console.warn("Firestore write error:",e.message);});
+}
+function fbGet(path,cb){
+  if(!window._FB)return cb(null);
+  var d=fbDoc(path);
+  if(!d)return cb(null);
+  window._FB.getDoc(d).then(function(snap){cb(snap.exists()?snap.data():null);})
+    .catch(function(){cb(null);});
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  SYNC BRIDGE — Firestore real-time (con fallback localStorage)
+//  Struttura: /bridge/{partita} → {prods:[...], frigo:[...], lastUpdate}
+//  prods  = prodotti frigo MeP (scritti da MeP, letti qui)
+//  frigo  = item congelatore collegati (scritti qui, letti da MeP)
+// ══════════════════════════════════════════════════════════════════════
+function readBridge(){return _bridgeCache;}
+
+function _writeBridgeFirestore(data){
+  if(!S.profile)return;
+  // localStorage fallback sempre aggiornato
+  try{localStorage.setItem(BRIDGE_KEY,JSON.stringify(data));}catch(e){}
+  // Firestore per sync cross-device
+  if(!window._FB||!window._FBReady)return;
+  var d=window._FB.doc(window._FB.db,"bridge",S.profile.partita);
+  window._FB.setDoc(d,data,{merge:false})
+    .catch(function(e){console.warn("Bridge write error:",e.message);});
+}
+
+function _subscribeToBridge(partita){
+  if(_bridgeUnsubscribe){_bridgeUnsubscribe();_bridgeUnsubscribe=null;}
+  // Leggi prima dal localStorage come cache immediata
+  try{var cached=localStorage.getItem(BRIDGE_KEY);if(cached){_bridgeCache=JSON.parse(cached);}}catch(e){}
+  if(!window._FB||!window._FBReady){return;}
+  var d=window._FB.doc(window._FB.db,"bridge",partita);
+  _bridgeUnsubscribe=window._FB.onSnapshot(d,function(snap){
+    if(snap.exists()){
+      _bridgeCache=snap.data();
+      // Aggiorna localStorage come fallback offline
+      try{localStorage.setItem(BRIDGE_KEY,JSON.stringify(_bridgeCache));}catch(e){}
+      // Se la UI mostra la scheda MeP sync, aggiornala in tempo reale
+      if(S.tab==="mep"&&document.getElementById("main-area")){
+        var area=document.getElementById("main-area");
+        renderPrepSync(area);
+      }
+    }
+  },function(e){console.warn("Bridge onSnapshot error:",e.message);});
+}
+
+function getMepProds(){return Array.isArray(_bridgeCache.prods)?_bridgeCache.prods:[];}
+
+function pushFrigoToBridge(frigoItem){
+  var b=Object.assign({},_bridgeCache);
+  if(!Array.isArray(b.frigo))b.frigo=[];
+  var existing=false;
+  for(var i=0;i<b.frigo.length;i++){
+    if(b.frigo[i].id===frigoItem.id){b.frigo[i]=Object.assign({},frigoItem,{source:"frigo",updatedAt:new Date().toISOString()});existing=true;break;}
+  }
+  if(!existing)b.frigo.push(Object.assign({},frigoItem,{source:"frigo",updatedAt:new Date().toISOString()}));
+  b.lastUpdate=new Date().toISOString();
+  _bridgeCache=b;
+  _writeBridgeFirestore(b);
+}
+
+function removeFrigoFromBridge(id){
+  var b=Object.assign({},_bridgeCache);
+  if(!Array.isArray(b.frigo))return;
+  b.frigo=b.frigo.filter(function(x){return x.id!==id;});
+  b.lastUpdate=new Date().toISOString();
+  _bridgeCache=b;
+  _writeBridgeFirestore(b);
+}
+
+function importMepProd(mepProd){
+  var existing=S.items.find(function(x){return x._mepId===mepProd.id;});
+  if(existing){flash("📌 Già nel congelatore come: "+existing.nome,"info");return;}
+  var catToTipo={pesce:"pesce",carne:"carni",vegetale:"verdure",brodi:"fondi",salse:"salse",dressing:"salse",sides:"sides",latticini:"sides",spezie:"sides"};
+  var tipoKey=catToTipo[mepProd.cat]||getTipoDefault();
+  var rec={id:uid(),nome:mepProd.nome,tipo:tipoKey,cat:tipoKey,qty:parseQty(mepProd.qty),unit:mepProd.unit||"pz",dc:today(),scad:"",lotto:"",ddt:"",note:"← Prep",_acct:S.profile.partita,_mepId:mepProd.id};
+  S.items.push(rec);
+  persistItems();
+  pushFrigoToBridge(rec);
+  flash("❄️ Aggiunto al congelatore!");
+  refreshAll();
+}
+
+function syncItemToBridge(item){if(!item)return;pushFrigoToBridge(item);}
+
+// ══════════════════════════════════════════════════════════════════════
+//  STORAGE — Firestore + localStorage (items, orders, checks, profile)
+// ══════════════════════════════════════════════════════════════════════
+function loadAllItems(){
+  var all=[];
+  for(var i=0;i<PK.length;i++){var pk=PK[i];var saved=stor.get(ACCT.items(pk));var arr=(saved&&Array.isArray(saved.items))?saved.items:[];for(var j=0;j<arr.length;j++)all.push(Object.assign({},arr[j],{_acct:pk}));}
+  return all;
+}
+
+function persistItems(){
+  var grouped={};for(var i=0;i<PK.length;i++)grouped[PK[i]]=[];
+  for(var i=0;i<S.items.length;i++){var x=S.items[i];var a=x._acct||PK[0];if(!grouped[a])grouped[a]=[];grouped[a].push(x);}
+  for(var i=0;i<PK.length;i++){
+    var k=ACCT.items(PK[i]);
+    var d={items:grouped[PK[i]]};
+    stor.set(k,d);
+    // Sync su Firestore: /frz_data/{partita}/items/{subPartita}
+    fbSet("frz_items/"+S.profile.partita+"_"+PK[i],d);
+  }
+  // Aggiorna bridge con i frigo item che hanno _mepId
+  var b=Object.assign({},_bridgeCache);
+  if(!Array.isArray(b.frigo))b.frigo=[];
+  S.items.forEach(function(item){
+    if(item._mepId){
+      var found=false;
+      for(var j=0;j<b.frigo.length;j++){if(b.frigo[j].id===item.id){b.frigo[j]=Object.assign({},item,{source:"frigo",updatedAt:new Date().toISOString()});found=true;break;}}
+      if(!found)b.frigo.push(Object.assign({},item,{source:"frigo",updatedAt:new Date().toISOString()}));
+    }
+  });
+  b.lastUpdate=new Date().toISOString();
+  _bridgeCache=b;
+  _writeBridgeFirestore(b);
+}
+
+function persistOrders(){
+  var d={items:S.orders};
+  stor.set(ACCT.orders(S.profile.partita),d);
+  fbSet("frz_orders/"+S.profile.partita,d);
+}
+
+function persistChecks(){
+  var d={day:today(),week:isoWeek(),ids:S.checks};
+  stor.set(ACCT.checks(S.profile.partita),d);
+  // I checks sono locali al device (non ha senso sincronizzarli cross-device)
+}
+
+function purgeChecks(cks){if(!cks)return[];var ids=Array.isArray(cks.ids)?cks.ids:[];if(cks.day!==today())ids=ids.filter(function(k){return k.indexOf("giornaliero-")!==0;});if(cks.week!==isoWeek())ids=ids.filter(function(k){return k.indexOf("settimanale-")!==0;});return ids;}
+
+// ── Carica dati da Firestore (all'avvio, se online) ──
+function loadFromFirestore(partita, cb){
+  if(!window._FB||!window._FBReady){cb();return;}
+  var loaded=0;var total=PK.length+1;function done(){loaded++;if(loaded>=total)cb();}
+  PK.forEach(function(pk){
+    fbGet("frz_items/"+partita+"_"+pk,function(data){
+      if(data&&Array.isArray(data.items)){stor.set(ACCT.items(pk),{items:data.items});}
+      done();
+    });
+  });
+  fbGet("frz_orders/"+partita,function(data){
+    if(data&&Array.isArray(data.items)){stor.set(ACCT.orders(partita),{items:data.items});}
+    done();
+  });
+}
+
+// ── Esponi funzione di init sync per Firebase ──
+window._initFirebaseSync=function(){
+  if(!S.profile||!S.profile.partita)return;
+  _subscribeToBridge(S.profile.partita);
+  // Ricarica i dati da Firestore per avere la versione più aggiornata
+  loadFromFirestore(S.profile.partita,function(){
+    S.items=loadAllItems();
+    var ords=stor.get(ACCT.orders(S.profile.partita));
+    S.orders=(ords&&Array.isArray(ords.items))?ords.items:[];
+    refreshAll();
+  });
+};
+
+function exportData(){
+  var data={version:2,exported:new Date().toISOString(),profile:S.profile,items:S.items,orders:S.orders,checks:S.checks};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download="congelatore-backup-"+today()+".json";document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  flash("📦 Backup esportato!","ok");
+}
+function importData(file){
+  var reader=new FileReader();
+  reader.onload=function(e){try{var data=JSON.parse(e.target.result);if(!data||!Array.isArray(data.items))throw new Error("Formato non valido");S.items=data.items;persistItems();if(data.orders&&Array.isArray(data.orders)&&S.profile){S.orders=data.orders;persistOrders();}flash("✅ Importato! "+data.items.length+" prodotti","ok");closeSheet();renderApp();}catch(err){flash("❌ Errore: "+err.message,"err");}};
+  reader.readAsText(file);
+}
+
+function injectManifest(){try{var m={name:"Congelatore Pro",short_name:"Congelatore",start_url:"./",display:"standalone",background_color:"#fff",theme_color:"#DC2626",icons:[{src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23DC2626'/%3E%3Ctext y='.9em' font-size='80' x='10'%3E%E2%9D%84%EF%B8%8F%3C/text%3E%3C/svg%3E",sizes:"512x512",type:"image/svg+xml"}]};var blob=new Blob([JSON.stringify(m)],{type:"application/manifest+json"});var link=document.createElement("link");link.rel="manifest";link.href=URL.createObjectURL(blob);document.head.appendChild(link);}catch(e){}}
+
+var _toastTm=null;
+function flash(msg,type){var e=document.getElementById("toast");if(!e)return;clearTimeout(_toastTm);e.textContent=msg;e.style.background=type==="err"?RED:type==="info"?"#0284C7":"#059669";e.classList.add("show");_toastTm=setTimeout(function(){e.classList.remove("show");},2800);}
+
+var _dlgCb=null;
+function showDlg(msg,cb){document.getElementById("dlg-msg").textContent=msg;document.getElementById("dlg").classList.add("show");_dlgCb=cb;}
+function hideDlg(){document.getElementById("dlg").classList.remove("show");_dlgCb=null;}
+document.getElementById("dlg-ok").addEventListener("click",function(){if(_dlgCb)_dlgCb();hideDlg();});
+document.getElementById("dlg-cancel").addEventListener("click",hideDlg);
+document.getElementById("dlg-back").addEventListener("click",hideDlg);
+
+function openSheet(fn){var b=document.getElementById("sheet-body");b.innerHTML="";fn(b);document.getElementById("overlay").classList.add("show");document.getElementById("sheet").classList.add("open");setTimeout(function(){var inp=b.querySelector("input,select,textarea");if(inp)inp.scrollIntoView({block:"nearest",behavior:"smooth"});},400);}
+function closeSheet(){document.getElementById("overlay").classList.remove("show");document.getElementById("sheet").classList.remove("open");setTimeout(function(){var b=document.getElementById("sheet-body");if(b)b.innerHTML="";},350);}
+document.getElementById("overlay").addEventListener("click",closeSheet);
+
+function el(tag,attrs){var e=document.createElement(tag);if(!attrs)return e;Object.keys(attrs).forEach(function(k){if(k==="class")e.className=attrs[k];else if(k==="style"&&typeof attrs[k]==="string")e.style.cssText=attrs[k];else if(k==="text")e.textContent=attrs[k];else if(k==="html")e.innerHTML=attrs[k];else e.setAttribute(k,attrs[k]);});return e;}
+function append(p){var a=Array.prototype.slice.call(arguments,1);a.forEach(function(c){if(c)p.appendChild(c);});return p;}
+function mkBtn(label,classes,handler){var b=el("button",{type:"button",class:"btn",text:label});if(classes)classes.split(" ").forEach(function(c){if(c)b.classList.add("btn-"+c);});if(handler)b.addEventListener("click",handler);return b;}
+function sqBtn(label,isDanger,handler){var b=el("button",{type:"button",class:"btn btn-sq"+(isDanger?" danger":""),text:label});if(handler)b.addEventListener("click",handler);return b;}
+function mkField(labelTxt,inputType,placeholder,value,onInput,opts){opts=opts||{};var wrap=el("div",{style:"margin-bottom:14px"});wrap.appendChild(el("label",{class:"lbl",text:labelTxt}));var inp=el("input",{class:"inp",type:inputType,placeholder:placeholder,value:value,autocomplete:opts.autocomplete||"off",autocorrect:"off",autocapitalize:"off"});if(opts.autofocus)setTimeout(function(){inp.focus();},150);inp.addEventListener("input",function(){onInput(inp.value);});if(inputType==="date")inp.addEventListener("change",function(){onInput(inp.value);});wrap.appendChild(inp);return wrap;}
+function mkQty(initVal,onChange){var raw=fmtQty(initVal)||"1";var wrap=el("div",{class:"qty-ctrl"});var bM=el("button",{type:"button",class:"qty-btn",text:"−"});var inp=el("input",{class:"qty-inp",type:"text",inputmode:"decimal",value:raw});var bP=el("button",{type:"button",class:"qty-btn",text:"+"});function bump(d){raw=fmtQty(Math.max(0,Math.round((parseQty(raw)+d)*1000)/1000));inp.value=raw;onChange(raw);}bM.addEventListener("click",function(){bump(-1);});bP.addEventListener("click",function(){bump(+1);});inp.addEventListener("input",function(){raw=inp.value;onChange(inp.value);});inp.addEventListener("blur",function(){raw=fmtQty(raw);inp.value=raw;onChange(raw);});append(wrap,bM,inp,bP);return wrap;}
+
+function acctBadgeHTML(partita,small){var p=PARTITE[partita];if(!p)return"";var fs=small?"9px":"10px";var pad=small?"2px 6px":"3px 9px";return"<span style='display:inline-flex;align-items:center;gap:4px;font-weight:700;border-radius:99px;font-size:"+fs+";padding:"+pad+";background:"+p.bg+";color:"+p.col+";border:1px solid "+p.bd+"'>"+p.ico+" "+esc(p.label)+"</span>";}
+function sectionTitle(text){var d=el("div",{style:"padding:8px 14px 6px"});d.appendChild(el("div",{style:"font-size:10px;font-weight:700;color:"+TX2+";text-transform:uppercase;letter-spacing:1px",text:text}));return d;}
+
+// ══════════════════════════════════════════════════════════════════════
+//  BOOT
+// ══════════════════════════════════════════════════════════════════════
+function boot(){
+  injectManifest();
+  window._bootDone=true;
+  var prof=stor.get(ACCT.profile);
+  S.items=loadAllItems();
+  if(prof&&PARTITE[prof.partita]){
+    S.profile=prof;S.filter=prof.partita;
+    var ords=stor.get(ACCT.orders(prof.partita));var cks=stor.get(ACCT.checks(prof.partita));var sp=stor.get(ACCT.spesa(prof.partita));
+    S.orders=(ords&&Array.isArray(ords.items))?ords.items:[];
+    S.checks=cks?purgeChecks(cks):[];
+    S.spesa=(sp&&Array.isArray(sp.items))?sp.items:[];
+    // Avvia Firebase sync se già pronto, altrimenti lo fa onAuthStateChanged
+    if(window._FBReady&&window._initFirebaseSync)window._initFirebaseSync();
+    else _subscribeToBridge(prof.partita); // almeno il bridge locale
+    renderApp();
+  }else{renderOnboarding();}
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  ONBOARDING
+// ══════════════════════════════════════════════════════════════════════
+function renderOnboarding(){
+  var app=document.getElementById("app");app.innerHTML="";
+  var step=0;var nome="";var partita="";
+  var wrap=el("div",{class:"onboard"});app.appendChild(wrap);
+  function draw(){
+    wrap.innerHTML="";
+    var logo=el("div",{style:"text-align:center;margin-bottom:36px"});
+    logo.innerHTML="<div style='width:90px;height:90px;border-radius:26px;background:"+ICE+";display:flex;align-items:center;justify-content:center;font-size:48px;margin:0 auto 16px;box-shadow:0 12px 40px rgba(220,38,38,.35);animation:pulse 2s ease infinite'>❄️</div><div style='font-size:30px;font-weight:900;color:"+TX0+";letter-spacing:-.5px'>Congelatore Pro</div><div style='font-size:13px;color:"+TX2+";margin-top:5px;font-weight:500'>+ Sync Mise en Place</div>";
+    wrap.appendChild(logo);
+    var prog=el("div",{style:"display:flex;gap:8px;margin-bottom:40px"});for(var i=0;i<2;i++)prog.appendChild(el("div",{style:"height:4px;border-radius:99px;transition:all .3s;width:"+(step===i?"32":"10")+"px;background:"+(step>=i?RED:"rgba(0,0,0,.10)")}));wrap.appendChild(prog);
+    var inner=el("div",{style:"width:100%;max-width:420px;animation:slideUp .26s ease"});
+    if(step===0){
+      inner.appendChild(el("div",{style:"font-size:26px;font-weight:900;color:"+TX0+";margin-bottom:8px",text:"Ciao! 👋"}));
+      inner.appendChild(el("div",{style:"font-size:15px;color:"+TX1+";margin-bottom:28px;line-height:1.65",text:"Come ti chiami? Personalizziamo l'app per la tua cucina."}));
+      var lW=el("div",{style:"margin-bottom:22px"});lW.appendChild(el("label",{class:"lbl",text:"Il tuo nome"}));
+      var nI=el("input",{class:"inp",type:"text",placeholder:"es. Marco, Chef Bianchi…",style:"font-size:16px",autocomplete:"given-name",autocorrect:"off",autocapitalize:"words",value:nome});
+      nI.addEventListener("input",function(){nome=nI.value;pb.disabled=!nome.trim();});
+      nI.addEventListener("keydown",function(e){if(e.key==="Enter"&&nome.trim())next();});
+      lW.appendChild(nI);inner.appendChild(lW);
+      var pb=mkBtn("Continua →","primary lg full",next);pb.disabled=!nome.trim();inner.appendChild(pb);setTimeout(function(){nI.focus();},100);
+    }else{
+      inner.appendChild(el("div",{style:"font-size:26px;font-weight:900;color:"+TX0+";margin-bottom:8px",text:"Ciao, "+nome+"! 👨‍🍳"}));
+      inner.appendChild(el("div",{style:"font-size:15px;color:"+TX1+";margin-bottom:6px;line-height:1.65;html:true",html:"Seleziona la tua <span style='color:"+RED+";font-weight:800'>partita</span>."}));
+      inner.appendChild(el("div",{style:"background:rgba(10,22,40,.06);border:1px solid rgba(10,22,40,.15);border-radius:12px;padding:10px 14px;margin-bottom:22px;font-size:13px;color:"+TX1+";line-height:1.55",text:"🔗 I dati si sincronizzano automaticamente con la Mise en Place sulla stessa partita."}));
+      var grid=el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px"});
+      PK.forEach(function(k){(function(k){var p=PARTITE[k];var sel=partita===k;var b=el("button",{class:"btn",style:"padding:18px 12px;border-radius:18px;border:2px solid "+(sel?p.col:"rgba(0,0,0,.09)")+";background:"+(sel?p.bg:"#fff")+";color:"+(sel?p.col:TX2)+";display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;font-weight:800;width:100%;transition:all .18s;cursor:pointer;touch-action:manipulation"});b.innerHTML="<span style='font-size:30px'>"+p.ico+"</span><span>"+p.label+"</span>";b.addEventListener("click",function(){partita=k;draw();});grid.appendChild(b);})(k);});
+      inner.appendChild(grid);
+      var row=el("div",{style:"display:flex;gap:10px"});row.appendChild(mkBtn("←","ghost md",function(){step=0;draw();}));var eb=mkBtn("Entra ❄️","primary lg full",next);eb.disabled=!partita;row.appendChild(eb);inner.appendChild(row);
+    }
+    wrap.appendChild(inner);
+  }
+  function next(){if(step===0){if(!nome.trim())return;step=1;draw();return;}if(step===1&&partita){var prof={nome:nome.trim(),partita:partita};stor.set(ACCT.profile,prof);S.profile=prof;S.filter=partita;var ords=stor.get(ACCT.orders(partita));var cks=stor.get(ACCT.checks(partita));var sp=stor.get(ACCT.spesa(partita));S.orders=(ords&&Array.isArray(ords.items))?ords.items:[];S.checks=cks?purgeChecks(cks):[];S.spesa=(sp&&Array.isArray(sp.items))?sp.items:[];if(window._FBReady&&window._initFirebaseSync)window._initFirebaseSync();else _subscribeToBridge(partita);renderApp();}}
+  draw();
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  APP SHELL
+// ══════════════════════════════════════════════════════════════════════
+function renderApp(){
+  var app=document.getElementById("app");app.innerHTML="";
+  var header=el("header",{style:"background:#fff;border-bottom:1px solid rgba(0,0,0,.08);padding:12px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.06)"});
+  var mainArea=el("div",{id:"main-area",style:"flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0"});
+  var nav=el("nav",{class:"nav",id:"main-nav"});
+  append(app,header,mainArea,nav);
+  buildHeader(header);buildNav(nav);setTab("home",true);
+  var fab=document.getElementById("fab");
+  fab.addEventListener("click",function(){if(S.tab==="ordini")openSheetAddOrder(null);else if(S.tab==="spesa")openSheetAddSpesa();else openSheetAddItem();});
+  fab.classList.remove("hidden");
+}
+
+function buildHeader(header){
+  header.innerHTML="";
+  var myP=PARTITE[S.profile.partita]||PARTITE[PK[0]];
+  var myCount=S.items.filter(function(x){return x._acct===S.profile.partita;}).length;
+  var urgN=getUrgent().length;
+  var mepProds=getMepProds();
+  var mepKo=mepProds.filter(function(p){return p.minQty&&parseQty(p.qty)<parseQty(p.minQty);}).length;
+  header.innerHTML=
+    "<div style='width:42px;height:42px;border-radius:13px;background:"+ICE+";display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;box-shadow:0 4px 14px rgba(220,38,38,.35)'>❄️</div>"+
+    "<div style='flex:1;min-width:0'><div style='display:flex;align-items:center;gap:7px;flex-wrap:wrap'><span style='font-size:16px;font-weight:800;color:"+TX0+";letter-spacing:-.3px'>Congelatore</span>"+acctBadgeHTML(S.profile.partita)+"</div>"+
+    "<div style='font-size:11px;color:"+TX2+";margin-top:1px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(S.profile.nome)+" · "+myCount+" prod"+(urgN?" · ⚠ "+urgN+" scad.":"")+(mepKo?" · <span style=color:#0A1628>◆ "+mepKo+" MeP sotto soglia</span>":"")+"</div></div>"+
+    "<div style='display:flex;gap:6px;flex-shrink:0'>"+
+    "<button id='hdr-mep' title='Vai a Mise en Place' style='width:38px;height:38px;border-radius:10px;background:rgba(10,22,40,.08);border:1.5px solid rgba(10,22,40,.2);color:#0A1628;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;cursor:pointer;touch-action:manipulation'>◆</button>"+
+    "<button id='hdr-settings' style='width:38px;height:38px;border-radius:10px;background:#f3f4f6;border:1px solid rgba(0,0,0,.09);color:"+TX1+";display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;cursor:pointer;touch-action:manipulation'>⚙️</button></div>";
+  document.getElementById("hdr-settings").addEventListener("click",openSheetSettings);
+  document.getElementById("hdr-mep").addEventListener("click",function(){
+    if(window.parent&&window.parent._switchApp)window.parent._switchApp("mep");
+    else window.location.href="mise-en-place-pro.html";
+  });
+}
+
+function buildNav(nav){
+  nav.innerHTML="";
+  var pendingN=S.orders.filter(function(x){return S.checks.indexOf(x.freq+"-"+x.id)<0;}).length;
+  var mepProds=getMepProds();
+  var mepKo=mepProds.filter(function(p){return p.minQty&&parseQty(p.qty)<parseQty(p.minQty);}).length;
+  var spesaN=S.spesa.filter(function(x){return !x.done;}).length;
+  [{id:"home",ico:"🧊",lbl:"Giacenza"},{id:"produzione",ico:"📅",lbl:"Produzione"},{id:"spesa",ico:"🛒",lbl:"Spesa",badge:spesaN,badgeCol:"#059669"},{id:"ordini",ico:"📋",lbl:"Ordini",badge:pendingN,badgeCol:RED},{id:"stats",ico:"📊",lbl:"Stats"}].forEach(function(t){
+    (function(t){var btn=el("button",{class:"nav-btn"+(S.tab===t.id?" active":""),id:"navbtn-"+t.id});
+    var icoHtml=t.badge>0?
+      "<span class='nav-ico' style='position:relative;display:inline-block'>"+t.ico+"<span style='position:absolute;top:-4px;right:-10px;background:"+(t.badgeCol||RED)+";color:#fff;border-radius:99px;font-size:9px;font-weight:800;min-width:16px;height:16px;display:flex;align-items:center;justify-content:center;padding:0 3px'>"+t.badge+"</span></span>":
+      "<span class='nav-ico'>"+t.ico+"</span>";
+    btn.innerHTML=icoHtml+t.lbl;
+    btn.addEventListener("click",function(){setTab(t.id,false);});nav.appendChild(btn);})(t);
+  });
+}
+
+function setTab(tab,force){S.tab=tab;["home","produzione","spesa","ordini","stats"].forEach(function(t){var b=document.getElementById("navbtn-"+t);if(b)b.className="nav-btn"+(t===tab?" active":"");});var fab=document.getElementById("fab");if(fab)fab.className=(tab==="stats"||tab==="prep")?"btn hidden":(tab==="spesa"?"btn":"btn");var area=document.getElementById("main-area");if(!area)return;if(tab==="home")renderHome(area);else if(tab==="produzione")renderProduzione(area);else if(tab==="spesa")renderSpesa(area);else if(tab==="ordini")renderOrdini(area);else if(tab==="stats")renderStats(area);}
+
+function refreshAll(){var h=document.querySelector("header");if(h)buildHeader(h);var nav=document.getElementById("main-nav");if(nav)buildNav(nav);var area=document.getElementById("main-area");if(!area)return;if(S.tab==="home")renderHome(area);else if(S.tab==="produzione")renderProduzione(area);else if(S.tab==="spesa")renderSpesa(area);else if(S.tab==="ordini")renderOrdini(area);else if(S.tab==="stats")renderStats(area);}
+
+function getUrgent(){return S.items.filter(function(x){if(x._acct!==S.profile.partita)return false;var d=daysLeft(x.scad);return d!==null&&d<=7;}).sort(function(a,b){return daysLeft(a.scad)-daysLeft(b.scad);});}
+function getVisible(){var v=S.items.slice();if(S.filter==="mine")v=v.filter(function(x){return x._acct===S.profile.partita;});else if(S.filter!=="all")v=v.filter(function(x){return x._acct===S.filter;});if(S.search){var q=S.search.toLowerCase();v=v.filter(function(x){return(x.nome||"").toLowerCase().indexOf(q)>=0||(x.note||"").toLowerCase().indexOf(q)>=0||(x.lotto||"").toLowerCase().indexOf(q)>=0;});}return v;}
+
+// ══════════════════════════════════════════════════════════════════════
+//  HOME TAB — Giacenza per macro-categoria
+// ══════════════════════════════════════════════════════════════════════
+function renderHome(area){
+  area.innerHTML="";
+  var myP=PARTITE[S.profile.partita]||PARTITE[PK[0]];
+  var TIPI=getTipi();var TK=getTipiKeys();
+  var chipsWrap=el("div",{style:"display:flex;gap:7px;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1px solid rgba(0,0,0,.07);flex-shrink:0"});
+  function makeChip(label,val,col){var c=el("button",{class:"chip",text:label});var isA=S.filter===val;if(isA){c.style.background=col;c.style.color="#fff";c.style.border="none";}c.addEventListener("click",function(){S.filter=val;renderHome(area);});return c;}
+  chipsWrap.appendChild(makeChip(myP.ico+" La mia","mine",myP.col));chipsWrap.appendChild(makeChip("🧊 Tutti","all",RED));
+  PK.forEach(function(k){if(k!==S.profile.partita)chipsWrap.appendChild(makeChip(PARTITE[k].ico+" "+PARTITE[k].label,k,PARTITE[k].col));});
+  area.appendChild(chipsWrap);
+  var sw=el("div",{style:"padding:10px 14px;background:#fff;border-bottom:1px solid rgba(0,0,0,.07);flex-shrink:0"});
+  var sr=el("div",{style:"position:relative"});
+  var si=el("span",{style:"position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:14px;color:"+TX2+";pointer-events:none",text:"🔍"});
+  var sinp=el("input",{class:"inp",type:"search",placeholder:"Cerca prodotto, lotto…",style:"padding-left:38px",autocorrect:"off",autocapitalize:"off",value:S.search});
+  sinp.addEventListener("input",function(){S.search=sinp.value;renderList();});
+  var cb=el("button",{style:"position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:"+TX2+";font-size:18px;padding:4px;display:"+(S.search?"flex":"none"),text:"✕"});
+  cb.addEventListener("click",function(){S.search="";sinp.value="";cb.style.display="none";renderList();});
+  append(sr,si,sinp,cb);sw.appendChild(sr);area.appendChild(sw);
+  var lw=el("div",{style:"flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 14px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 80px)"});area.appendChild(lw);
+  function renderList(){
+    lw.innerHTML="";
+    var urgent=getUrgent();
+    if(urgent.length>0&&!S.search){var uBox=el("div",{style:"margin-bottom:12px;background:rgba(217,119,6,.07);border:1px solid rgba(217,119,6,.20);border-radius:16px;padding:12px 14px"});uBox.appendChild(el("div",{style:"font-size:10px;font-weight:800;color:#D97706;margin-bottom:8px;letter-spacing:.5px",text:"⚠ IN SCADENZA PRESTO"}));urgent.forEach(function(x){(function(x){var d=daysLeft(x.scad);var ec=expiryColor(d);var row=el("div",{style:"display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer"});row.innerHTML="<span style='flex:1;font-weight:700;color:"+TX0+";overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(x.nome)+"</span><span style='font-size:11px;color:"+TX2+";white-space:nowrap'>"+esc(fmtQty(x.qty))+" "+esc(x.unit)+"</span><span style='font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;background:"+ec.bg+";color:"+ec.col+"'>"+expiryLabel(d)+"</span>";row.addEventListener("click",function(){openSheetDetail(x);});uBox.appendChild(row);})(x);});lw.appendChild(uBox);}
+    var visible=getVisible();
+    if(!visible.length){lw.innerHTML="<div style='display:flex;flex-direction:column;align-items:center;justify-content:center;padding:70px 20px;gap:12px;text-align:center'><div style='width:80px;height:80px;border-radius:24px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:40px'>🧊</div><div style='font-size:16px;font-weight:800;color:"+TX2+"'>"+(S.search?"Nessun risultato":"Congelatore vuoto")+"</div><div style='font-size:13px;color:"+TX2+"'>"+(S.search?'"'+esc(S.search)+'" non trovato':"Tocca + per aggiungere")+"</div></div>";return;}
+    var showAcct=S.filter==="all";
+    // Group by tipo (macro-category), unknown tipo -> first tipo key
+    var groups={};visible.forEach(function(x){var k=x.tipo||x.cat||TK[0];if(!TIPI[k])k=TK[0];if(!groups[k])groups[k]=[];groups[k].push(x);});
+    TK.forEach(function(k){if(!groups[k]||!groups[k].length)return;var t=TIPI[k];var sec=el("div");var sh=el("div",{style:"display:flex;justify-content:space-between;align-items:center;padding:12px 2px 8px"});sh.innerHTML="<div style='display:flex;align-items:center;gap:6px'><div style='width:26px;height:26px;border-radius:7px;background:"+t.bg+";border:1px solid "+t.bd+";display:flex;align-items:center;justify-content:center;font-size:14px'>"+t.ico+"</div><span style='font-size:11px;font-weight:800;color:"+t.col+";letter-spacing:.4px;text-transform:uppercase'>"+t.label+"</span></div><div style='font-size:10px;color:"+TX2+";font-weight:700;background:"+t.bg+";padding:2px 10px;border-radius:99px;border:1px solid "+t.bd+"'>"+groups[k].length+"</div>";sec.appendChild(sh);groups[k].forEach(function(x){sec.appendChild(buildCard(x,showAcct));});lw.appendChild(sec);});
+    // Items with unknown tipo that didn't match
+    var unknown=visible.filter(function(x){var k=x.tipo||x.cat||"";return !TIPI[k];});
+    if(unknown.length){var sec=el("div");var sh=el("div",{style:"padding:12px 2px 8px;font-size:11px;font-weight:800;color:"+TX2+";text-transform:uppercase;letter-spacing:.4px",text:"📦 Altro"});sec.appendChild(sh);unknown.forEach(function(x){sec.appendChild(buildCard(x,showAcct));});lw.appendChild(sec);}
+  }
+  renderList();
+}
+
+function buildCard(item,showAcct){
+  var tipoKey=item.tipo||item.cat||getTipoDefault();var p=getTipo(tipoKey);var d=daysLeft(item.scad);var ec=expiryColor(d);
+  var isOwn=item._acct===S.profile.partita;
+  var card=el("div",{class:"card",style:"border:1px solid "+p.bd+";border-left:4px solid "+p.col});
+  var top=el("div",{class:"card-top"});
+  var hasMep=!!item._mepId;
+  top.innerHTML=
+    "<div class='card-ico' style='background:"+p.bg+";border:1px solid "+p.bd+"'>"+p.ico+"</div>"+
+    "<div style='flex:1;min-width:0'><div style='display:flex;align-items:center;gap:6px;margin-bottom:2px'><span style='font-size:15px;font-weight:700;color:"+TX0+";overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(item.nome)+"</span>"+(showAcct&&item._acct?acctBadgeHTML(item._acct,true):"")+(hasMep?"<span class='sync-badge prep'>◆ MeP</span>":"")+"</div>"+
+    "<div style='font-size:11px;color:"+TX2+";overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+(item.dc?"❄️ "+esc(item.dc):"")+(item.lotto?" · L:"+esc(item.lotto):"")+(item.ddt?" · DDT:"+esc(item.ddt):"")+(item.note?" · "+esc(item.note):"")+"</div></div>"+
+    "<div style='text-align:right;flex-shrink:0'><div style='font-size:22px;font-weight:900;color:"+p.col+";line-height:1'>"+esc(fmtQty(item.qty))+"</div><div style='font-size:10px;color:"+TX2+";margin-top:2px;font-weight:600'>"+esc(item.unit)+"</div></div>";
+  top.addEventListener("click",function(){openSheetDetail(item);});
+  var bot=el("div",{class:"card-bottom"});
+  var tagWrap=el("div",{style:"flex:1;min-width:0"});
+  if(d!==null)tagWrap.appendChild(el("span",{style:"font-size:10px;font-weight:700;padding:4px 9px;border-radius:7px;white-space:nowrap;background:"+ec.bg+";color:"+ec.col,text:expiryLabel(d)}));
+  if(!isOwn)tagWrap.appendChild(el("span",{style:"font-size:9px;font-weight:700;padding:2px 7px;border-radius:7px;background:rgba(0,0,0,.06);color:"+TX2+";margin-left:4px",text:"sola lettura"}));
+  var btnRow=el("div",{style:"display:flex;gap:5px;flex-shrink:0"});
+  if(isOwn){
+    (function(item){
+      var bM=el("button",{type:"button",class:"btn btn-sq sm",text:"−"});bM.addEventListener("click",function(e){e.stopPropagation();doAdjQty(item.id,-1);});
+      var bP=el("button",{type:"button",class:"btn btn-sq sm",text:"+"});bP.addEventListener("click",function(e){e.stopPropagation();doAdjQty(item.id,+1);});
+      var bE=el("button",{type:"button",class:"btn btn-sq sm",text:"✏️"});bE.addEventListener("click",function(e){e.stopPropagation();openSheetEditItem(item);});
+      append(btnRow,bM,bP,bE);
+    })(item);
+  }else{
+    var bV=el("button",{type:"button",class:"btn btn-sq sm",text:"👁"});bV.addEventListener("click",function(e){e.stopPropagation();openSheetDetail(item);});btnRow.appendChild(bV);
+  }
+  append(bot,tagWrap,btnRow);append(card,top,bot);return card;
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  TAB PREP SYNC ◆ — Visualizza prodotti Mise en Place
+// ══════════════════════════════════════════════════════════════════════
+function renderPrepSync(area){
+  area.innerHTML="";
+  var mepProds=getMepProds();
+  var b=readBridge();
+  var lastSync=b.lastUpdate?new Date(b.lastUpdate).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
+
+  // Header info
+  var topBar=el("div",{style:"padding:10px 14px 12px;background:#fff;border-bottom:1px solid rgba(0,0,0,.08);flex-shrink:0"});
+  topBar.innerHTML=
+    "<div style='display:flex;align-items:center;gap:10px;margin-bottom:8px'>"+
+    "<div style='width:38px;height:38px;border-radius:11px;background:#0A1628;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;flex-shrink:0'>◆</div>"+
+    "<div><div style='font-size:15px;font-weight:800;color:#0A1628'>Mise en Place</div><div style='font-size:11px;color:"+TX2+";font-weight:600'>Sync "+lastSync+"</div></div>"+
+    "<div style='margin-left:auto;display:flex;align-items:center;gap:6px'>"+
+    "<div class='sync-dot "+(mepProds.length>0?"green":"gray")+"'></div>"+
+    "<span style='font-size:11px;font-weight:700;color:"+TX2+"'>"+(mepProds.length>0?"Connessa":"Nessun dato")+"</span></div></div>"+
+    "<div style='font-size:11px;color:"+TX2+";line-height:1.5'>Prodotti frigo e ingredienti della Mise en Place. Tocca un prodotto per portarlo nel congelatore o aggiornarne la quantità.</div>";
+  area.appendChild(topBar);
+
+  var scroll=el("div",{style:"flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 14px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)"});area.appendChild(scroll);
+
+  if(!mepProds.length){
+    scroll.innerHTML="<div style='display:flex;flex-direction:column;align-items:center;padding:70px 20px;gap:12px;text-align:center'><div style='font-size:48px'>◆</div><div style='font-size:16px;font-weight:800;color:"+TX2+"'>Nessun prodotto dalla Mise en Place</div><div style='font-size:13px;color:"+TX2+";line-height:1.6'>Apri la Mise en Place su "+window.location.hostname+" e aggiungi prodotti al frigo. Torneranno qui automaticamente.</div></div>";
+    return;
+  }
+
+  // Sotto soglia banner
+  var koProds=mepProds.filter(function(p){return p.minQty&&parseQty(p.qty)<parseQty(p.minQty);});
+  if(koProds.length){
+    var koBanner=el("div",{style:"background:rgba(197,48,48,.07);border:1.5px solid rgba(197,48,48,.25);border-radius:14px;padding:12px 14px;margin-bottom:12px"});
+    koBanner.appendChild(el("div",{style:"font-size:11px;font-weight:800;color:#C53030;letter-spacing:.5px;margin-bottom:8px",text:"⚠ SCORTE BASSE — "+koProds.length+" prodotti sotto soglia MeP"}));
+    koProds.forEach(function(p){
+      var row=el("div",{style:"display:flex;align-items:center;justify-content:space-between;padding:5px 0;font-size:13px"});
+      row.innerHTML="<span style='font-weight:700;color:#0A1628'>"+esc(p.nome)+"</span><span style='color:#C53030;font-weight:800'>"+esc(fmtQty(p.qty))+" / "+esc(fmtQty(p.minQty))+" "+esc(p.unit)+"</span>";
+      koBanner.appendChild(row);
+    });
+    scroll.appendChild(koBanner);
+  }
+
+  // Raggruppa per categoria
+  var PROD_CAT_LABELS={pesce:"🐟 Pesce",carne:"🥩 Carne",vegetale:"🌿 Vegetale",brodi:"🍵 Brodi e Fondi",salse:"🍅 Salse",dressing:"🥗 Dressing",sides:"🍟 Sides",latticini:"🧀 Latticini",spezie:"🌶️ Spezie"};
+  var groups={};
+  mepProds.forEach(function(p){if(!groups[p.cat])groups[p.cat]=[];groups[p.cat].push(p);});
+  Object.keys(groups).forEach(function(cat){
+    var lbl=PROD_CAT_LABELS[cat]||cat;
+    var sec=el("div",{style:"margin-bottom:14px"});
+    sec.appendChild(el("div",{style:"font-size:10px;font-weight:800;color:"+TX2+";letter-spacing:.7px;text-transform:uppercase;padding:10px 0 6px"},undefined));
+    var sh=el("div",{style:"font-size:10px;font-weight:800;color:"+TX2+";letter-spacing:.7px;text-transform:uppercase;padding:10px 0 6px",text:lbl});sec.appendChild(sh);
+    groups[cat].forEach(function(mepProd){
+      (function(mepProd){
+        var underMin=mepProd.minQty&&parseQty(mepProd.qty)<parseQty(mepProd.minQty);
+        var esaurito=parseQty(mepProd.qty)<=0;
+        var frigoLinked=S.items.find(function(x){return x._mepId===mepProd.id;});
+        var card=el("div",{class:"mep-card",style:"border-left-color:"+(esaurito?"#C53030":(underMin?"#B7791F":"#0A1628"))});
+        var topRow=el("div",{style:"display:flex;align-items:center;gap:10px;margin-bottom:8px"});
+        var qCol=el("div",{style:"flex:1;min-width:0"});
+        qCol.innerHTML=
+          "<div style='font-size:14px;font-weight:800;color:#0A1628;margin-bottom:3px'>"+esc(mepProd.nome)+"</div>"+
+          "<div style='display:flex;gap:5px;flex-wrap:wrap'><span class='sync-badge prep'>◆ MeP</span>"+
+          (esaurito?"<span style='font-size:9px;font-weight:900;padding:2px 7px;border-radius:99px;background:rgba(197,48,48,.15);color:#C53030;border:1px solid rgba(197,48,48,.3)'>ESAURITO</span>":
+          (underMin?"<span style='font-size:9px;font-weight:900;padding:2px 7px;border-radius:99px;background:rgba(183,121,31,.15);color:#B7791F;border:1px solid rgba(183,121,31,.3)'>SCORTE BASSE</span>":""))+
+          (frigoLinked?"<span class='sync-badge frigo'>❄️ In congelatore</span>":"")+"</div>";
+        var qNum=el("div",{style:"text-align:right;flex-shrink:0"});
+        qNum.innerHTML="<div style='font-size:20px;font-weight:900;color:"+(esaurito?"#C53030":(underMin?"#B7791F":"#0A1628"))+";line-height:1'>"+esc(fmtQty(mepProd.qty))+"</div><div style='font-size:10px;color:"+TX2+";font-weight:600'>"+esc(mepProd.unit)+"</div>"+(mepProd.minQty?"<div style='font-size:9px;color:"+TX2+";margin-top:1px'>min: "+esc(fmtQty(mepProd.minQty))+"</div>":"");
+        append(topRow,qCol,qNum);card.appendChild(topRow);
+        // Azioni
+        var actions=el("div",{style:"display:flex;gap:7px"});
+        if(!frigoLinked){
+          var addBtn=mkBtn("❄️ Porta in frigo","blue sm",function(){importMepProd(mepProd);});
+          addBtn.style.flex="1";addBtn.style.fontSize="12px";addBtn.style.minHeight="38px";
+          actions.appendChild(addBtn);
+        }else{
+          // Quick update qty frigo
+          var updBtn=mkBtn("⟳ Aggiorna frigo","ghost sm",function(){openSheetSyncUpdate(frigoLinked,mepProd);});
+          updBtn.style.flex="1";updBtn.style.fontSize="12px";updBtn.style.minHeight="38px";
+          actions.appendChild(updBtn);
+          var vBtn=mkBtn("Vedi","ghost sm",function(){openSheetDetail(frigoLinked);});
+          vBtn.style.fontSize="12px";vBtn.style.minHeight="38px";
+          actions.appendChild(vBtn);
+        }
+        card.appendChild(actions);
+        sec.appendChild(card);
+      })(mepProd);
+    });
+    scroll.appendChild(sec);
+  });
+}
+
+// Sheet per aggiornare quantità frigo da tab Prep
+function openSheetSyncUpdate(frigoItem,mepProd){
+  openSheet(function(body){
+    body.appendChild(el("div",{style:"font-size:17px;font-weight:800;color:#111827;margin-bottom:6px",text:"⟳ Sincronizza quantità"}));
+    body.appendChild(el("div",{style:"font-size:12px;color:"+TX2+";margin-bottom:16px",text:esc(frigoItem.nome)+" · Congelatore ↔ Mise en Place"}));
+    var grid=el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px"});
+    var left=el("div",{style:"background:#f3f4f6;border-radius:12px;padding:12px;text-align:center"});
+    left.innerHTML="<div style='font-size:10px;font-weight:700;color:"+TX2+";text-transform:uppercase;margin-bottom:4px'>❄️ Congelatore</div><div style='font-size:26px;font-weight:900;color:#DC2626'>"+fmtQty(frigoItem.qty)+"</div><div style='font-size:11px;color:"+TX2+"'>"+esc(frigoItem.unit)+"</div>";
+    var right=el("div",{style:"background:rgba(10,22,40,.06);border-radius:12px;padding:12px;text-align:center"});
+    right.innerHTML="<div style='font-size:10px;font-weight:700;color:"+TX2+";text-transform:uppercase;margin-bottom:4px'>◆ Mise en Place</div><div style='font-size:26px;font-weight:900;color:#0A1628'>"+fmtQty(mepProd.qty)+"</div><div style='font-size:11px;color:"+TX2+"'>"+esc(mepProd.unit)+"</div>";
+    append(grid,left,right);body.appendChild(grid);
+    body.appendChild(el("div",{style:"font-size:11px;font-weight:700;color:"+TX2+";text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px",text:"Nuova quantità congelatore"}));
+    var newQty=[frigoItem.qty];
+    var qCtrl=mkQty(frigoItem.qty,function(v){newQty[0]=v;});
+    body.appendChild(qCtrl);
+    body.appendChild(el("div",{style:"height:14px"}));
+    var saveBtn=mkBtn("✅ Aggiorna congelatore","primary full",function(){
+      doAdjQty(frigoItem.id,parseQty(newQty[0])-parseQty(frigoItem.qty));
+      flash("❄️ Quantità aggiornata!");closeSheet();refreshAll();
+    });saveBtn.style.marginBottom="10px";body.appendChild(saveBtn);
+    body.appendChild(mkBtn("Annulla","ghost full",closeSheet));
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  SHEET DETAIL
+// ══════════════════════════════════════════════════════════════════════
+function openSheetDetail(item){openSheet(function(body){renderDetail(body,item.id);});}
+function renderDetail(body,itemId){
+  var item=findById(S.items,itemId);if(!item){closeSheet();return;}
+  var tipoKey=item.tipo||item.cat||getTipoDefault();var p=getTipo(tipoKey);var d=daysLeft(item.scad);var ec=expiryColor(d);
+  var isOwn=item._acct===S.profile.partita;
+  var hdr=el("div",{style:"display:flex;align-items:center;gap:14px;margin-bottom:16px;background:"+p.bg+";border:1px solid "+p.bd+";border-radius:20px;padding:18px"});
+  hdr.innerHTML="<div style='width:60px;height:60px;border-radius:16px;background:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;font-size:34px;flex-shrink:0'>"+p.ico+"</div>"+
+    "<div style='flex:1;min-width:0'><div style='font-size:20px;font-weight:800;color:"+TX0+";word-break:break-word'>"+esc(item.nome)+"</div>"+
+    "<div style='display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap'><span style='font-size:12px;color:"+p.col+";font-weight:700'>"+p.label+"</span>"+(item._mepId?"<span class='sync-badge prep'>◆ Collegato MeP</span>":"")+"</div></div>"+
+    "<div style='text-align:right;flex-shrink:0'><div id='detail-qty' style='font-size:36px;font-weight:900;color:"+p.col+";line-height:1'>"+esc(fmtQty(item.qty))+"</div><div style='font-size:11px;color:"+TX2+";font-weight:600'>"+esc(item.unit)+"</div></div>";
+  body.appendChild(hdr);
+  var infoRows=[];
+  if(item.dc)infoRows.push({l:"Congelato il",v:item.dc,c:null,full:false});
+  if(item.scad)infoRows.push({l:"Scadenza",v:item.scad,c:null,full:false});
+  if(d!==null)infoRows.push({l:"Stato",v:expiryLabel(d),c:ec.col,full:false});
+  if(item.lotto)infoRows.push({l:"N° Lotto",v:item.lotto,c:"#0284C7",full:false});
+  if(item.ddt)infoRows.push({l:"N° DDT",v:item.ddt,c:"#0284C7",full:false});
+  if(item.note)infoRows.push({l:"Note",v:item.note,c:null,full:true});
+  if(infoRows.length>0){var grid=el("div",{style:"background:#f9fafb;border-radius:16px;padding:16px;margin-bottom:14px;border:1px solid rgba(0,0,0,.07);display:grid;grid-template-columns:1fr 1fr;gap:14px"});infoRows.forEach(function(r){var cell=el("div",{style:r.full?"grid-column:span 2":""});cell.innerHTML="<div style='font-size:10px;color:"+TX2+";font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px'>"+esc(r.l)+"</div><div style='font-size:14px;font-weight:700;color:"+(r.c||TX0)+";line-height:1.35'>"+esc(r.v)+"</div>";grid.appendChild(cell);});body.appendChild(grid);}
+  var adjWrap=el("div",{style:"margin-bottom:16px"});adjWrap.appendChild(el("div",{style:"font-size:10px;font-weight:700;color:"+TX2+";text-transform:uppercase;letter-spacing:.8px;margin-bottom:9px",text:"Aggiusta quantità"}));
+  var adjGrid=el("div",{style:"display:grid;grid-template-columns:repeat(6,1fr);gap:6px"});
+  [-10,-5,-1,+1,+5,+10].forEach(function(v){(function(v){var b=el("button",{type:"button",style:"height:46px;border-radius:11px;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer;touch-action:manipulation;background:"+(v>0?ICE:"#f3f4f6")+";border:"+(v>0?"none":"1.5px solid rgba(0,0,0,.10)")+";color:"+(v>0?"#fff":TX1)+";box-shadow:"+(v>0?"0 4px 12px rgba(220,38,38,.3)":"none"),text:v>0?"+"+v:String(v)});b.addEventListener("click",function(){doAdjQty(itemId,v);var qE=document.getElementById("detail-qty");var upd=findById(S.items,itemId);if(qE&&upd)qE.textContent=fmtQty(upd.qty);var hd=document.querySelector("header");if(hd)buildHeader(hd);});adjGrid.appendChild(b);})(v);});
+  adjWrap.appendChild(adjGrid);body.appendChild(adjWrap);
+  var btnRow=el("div",{style:"display:flex;gap:10px"});
+  var closeB=el("button",{type:"button",class:"btn btn-sq",text:"✕"});closeB.addEventListener("click",closeSheet);
+  if(isOwn){
+    var editB=mkBtn("✏️ Modifica","primary full",function(){openSheetEditItem(item);});
+    var delB=el("button",{type:"button",class:"btn btn-sq danger",text:"🗑"});delB.addEventListener("click",function(){doAskDeleteItem(item.id);});
+    append(btnRow,closeB,editB,delB);
+  }else{
+    var readonlyB=el("div",{style:"flex:1;background:#f3f4f6;border-radius:12px;padding:12px;text-align:center;font-size:12px;color:"+TX2+";font-weight:700",text:"👁 Sola lettura — partita di un altro cuoco"});
+    append(btnRow,closeB,readonlyB);
+  }body.appendChild(btnRow);body.appendChild(el("div",{style:"height:10px"}));
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  FORM PRODOTTO
+// ══════════════════════════════════════════════════════════════════════
+function openSheetAddItem(){var cat=getTipoDefault();openSheet(function(body){renderItemForm(body,null,cat);});}
+function openSheetEditItem(item){openSheet(function(body){renderItemForm(body,item,null);});}
+function renderItemForm(body,init,defaultCat){
+  body.innerHTML="";var isEdit=!!(init&&init.id!==undefined);
+  var TIPI=getTipi();var TK=getTipiKeys();
+  var f={nome:"",tipo:defaultCat||TK[0],qty:fmtQty(init&&init.qty!=null?init.qty:1),unit:"pz",dc:today(),scad:"",lotto:"",ddt:"",note:""};
+  if(init)Object.assign(f,{nome:init.nome||"",tipo:init.tipo||init.cat||TK[0],qty:fmtQty(init.qty!=null?init.qty:1),unit:init.unit||"pz",dc:init.dc||today(),scad:init.scad||"",lotto:init.lotto||"",ddt:init.ddt||"",note:init.note||""});
+  body.appendChild(el("div",{style:"font-size:19px;font-weight:800;color:"+TX0+";margin-bottom:20px",text:isEdit?"✏️ Modifica prodotto":"❄️ Aggiungi al congelatore"}));
+  body.appendChild(mkField("Nome prodotto *","text","es. Ragù bolognese, Panna cotta…",f.nome,function(v){f.nome=v;},{autofocus:true}));
+  var cW=el("div",{style:"margin-bottom:14px"});cW.appendChild(el("label",{class:"lbl",text:"Categoria"}));var cS=el("select",{class:"inp sel"});TK.forEach(function(k){var t=TIPI[k];var o=el("option",{value:k,text:t.ico+" "+t.label});if(k===f.tipo)o.selected=true;cS.appendChild(o);});cS.addEventListener("change",function(){f.tipo=cS.value;});cW.appendChild(cS);body.appendChild(cW);
+  var qRow=el("div",{style:"display:grid;grid-template-columns:3fr 2fr;gap:10px;margin-bottom:14px"});var qD=el("div");qD.appendChild(el("label",{class:"lbl",text:"Quantità *"}));qD.appendChild(mkQty(f.qty,function(v){f.qty=v;}));qRow.appendChild(qD);var uD=el("div");uD.appendChild(el("label",{class:"lbl",text:"Unità"}));var uS=el("select",{class:"inp sel",style:"height:54px"});UNITS.forEach(function(u){var o=el("option",{value:u,text:u});if(u===f.unit)o.selected=true;uS.appendChild(o);});uS.addEventListener("change",function(){f.unit=uS.value;});uD.appendChild(uS);qRow.appendChild(uD);body.appendChild(qRow);
+  var dRow=el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"});var dcD=el("div");dcD.appendChild(el("label",{class:"lbl",text:"Congelato il"}));var dcI=el("input",{class:"inp",type:"date",value:f.dc});dcI.addEventListener("change",function(){f.dc=dcI.value;});dcD.appendChild(dcI);dRow.appendChild(dcD);var scD=el("div");scD.appendChild(el("label",{class:"lbl",text:"Scadenza"}));var scI=el("input",{class:"inp",type:"date",value:f.scad});scI.addEventListener("change",function(){f.scad=scI.value;});scD.appendChild(scI);dRow.appendChild(scD);body.appendChild(dRow);
+  var lotBox=el("div",{class:"lotto-box"});lotBox.appendChild(el("div",{class:"lotto-title",text:"📋 Lotti / DDT"}));var lotGrid=el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:10px"});var lD=el("div");lD.appendChild(el("label",{class:"lbl",text:"N° Lotto"}));var lI=el("input",{class:"inp",type:"text",placeholder:"es. L2024-001",autocomplete:"off",value:f.lotto||""});lI.addEventListener("input",function(){f.lotto=lI.value;});lD.appendChild(lI);var dD=el("div");dD.appendChild(el("label",{class:"lbl",text:"N° DDT"}));var dI=el("input",{class:"inp",type:"text",placeholder:"es. DDT-0042",autocomplete:"off",value:f.ddt||""});dI.addEventListener("input",function(){f.ddt=dI.value;});dD.appendChild(dI);append(lotGrid,lD,dD);lotBox.appendChild(lotGrid);body.appendChild(lotBox);
+  body.appendChild(mkField("Note","text","es. senza glutine, porzione x4…",f.note||"",function(v){f.note=v;}));
+  var bRow=el("div",{style:"display:flex;gap:10px;margin-top:4px"});
+  var cB=el("button",{type:"button",class:"btn btn-sq",text:"✕"});cB.addEventListener("click",closeSheet);
+  var sB=mkBtn(isEdit?"✅ Salva modifiche":"❄️ Aggiungi","primary full",function(){var nome=(f.nome||"").trim();if(!nome){flash("Inserisci il nome del prodotto","err");return;}if(parseQty(f.qty)<=0){flash("La quantità deve essere > 0","err");return;}doSaveItem(Object.assign({},f,{nome:nome,qty:parseQty(f.qty),tipo:f.tipo,cat:f.tipo,id:isEdit?init.id:undefined}));});
+  append(bRow,cB,sB);if(isEdit){var dB=el("button",{type:"button",class:"btn btn-sq danger",text:"🗑"});dB.addEventListener("click",function(){doAskDeleteItem(init.id);});bRow.appendChild(dB);}
+  body.appendChild(bRow);body.appendChild(el("div",{style:"height:10px"}));
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  ORDINI TAB
+// ══════════════════════════════════════════════════════════════════════
+function renderOrdini(area){
+  area.innerHTML="";
+  var scroll=el("div",{style:"flex:1;overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 80px)"});
+  var daily=S.orders.filter(function(x){return x.freq==="giornaliero";});
+  var weekly=S.orders.filter(function(x){return x.freq==="settimanale";});
+  scroll.appendChild(buildOrderSection("📅 Giornaliero","#D97706",daily,"giornaliero"));
+  scroll.appendChild(el("div",{style:"height:1px;background:rgba(0,0,0,.07);margin:0 14px"}));
+  scroll.appendChild(buildOrderSection("🗓 Settimanale","#0284C7",weekly,"settimanale"));
+  area.appendChild(scroll);
+}
+function buildOrderSection(title,color,items,freq){
+  var done=items.filter(function(x){return S.checks.indexOf(x.freq+"-"+x.id)>=0;}).length;
+  var sec=el("div");var head=el("div",{style:"display:flex;align-items:center;justify-content:space-between;padding:14px 14px 10px"});
+  var hL=el("div");hL.appendChild(el("div",{style:"font-size:16px;font-weight:800;color:"+color,text:title}));hL.appendChild(el("div",{style:"font-size:12px;color:"+TX2+";margin-top:2px;font-weight:500",text:done+"/"+items.length+" completati"}));
+  var rBtn=el("button",{style:"font-size:12px;font-weight:700;padding:8px 14px;border-radius:99px;background:#f3f4f6;border:1px solid rgba(0,0,0,.09);color:"+TX1+";cursor:pointer;touch-action:manipulation",text:"↺ Reset"});
+  rBtn.addEventListener("click",function(){doResetChecks(freq);});append(head,hL,rBtn);sec.appendChild(head);
+  if(!items.length)sec.appendChild(el("div",{style:"padding:18px 14px;text-align:center;color:"+TX2+";font-size:14px",text:"Nessuna voce — tocca + per aggiungere"}));
+  else{var list=el("div",{style:"padding:0 14px"});items.forEach(function(x){list.appendChild(buildOrderRow(x));});sec.appendChild(list);}
+  return sec;
+}
+function buildOrderRow(item){
+  var p=PARTITE[item.partita]||PARTITE.antipasti;var key=item.freq+"-"+item.id;var done=S.checks.indexOf(key)>=0;
+  var row=el("div",{style:"display:flex;align-items:center;gap:10px;padding:12px 14px;background:"+(done?"#fafafa":"#fff")+";border:1px solid "+(done?"rgba(0,0,0,.06)":p.bd)+";border-left:4px solid "+(done?"rgba(0,0,0,.08)":p.col)+";border-radius:14px;margin-bottom:8px;opacity:"+(done?"0.55":"1")+";transition:opacity .2s;box-shadow:"+(done?"none":"0 2px 8px rgba(0,0,0,.05)")});
+  var chk=el("button",{style:"width:32px;height:32px;border-radius:9px;flex-shrink:0;border:2px solid "+(done?"#059669":"rgba(0,0,0,.15)")+";background:"+(done?"rgba(5,150,105,.12)":"transparent")+";display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#059669;cursor:pointer;transition:all .15s;touch-action:manipulation",text:done?"✓":""});
+  chk.addEventListener("click",function(){doToggleCheck(key);});
+  var ico=el("div",{style:"width:36px;height:36px;border-radius:10px;background:"+p.bg+";flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px",text:p.ico});
+  var info=el("div",{style:"flex:1;min-width:0"});info.innerHTML="<div style='font-size:14px;font-weight:700;color:"+(done?TX2:TX0)+";overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:"+(done?"line-through":"none")+"'>"+esc(item.nome)+"</div>"+(item.note?"<div style='font-size:12px;color:"+TX2+";margin-top:1px'>"+esc(item.note)+"</div>":"");
+  var qty=el("div",{style:"text-align:right;flex-shrink:0;margin-right:4px"});qty.innerHTML="<div style='font-size:15px;font-weight:800;color:"+(done?TX2:p.col)+"'>"+esc(fmtQty(item.qty))+"</div><div style='font-size:10px;color:"+TX2+";font-weight:500'>"+esc(item.unit)+"</div>";
+  var eBtn=el("button",{style:"width:34px;height:34px;border-radius:9px;flex-shrink:0;background:#f3f4f6;border:1px solid rgba(0,0,0,.09);color:"+TX2+";font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation",text:"✏️"});
+  eBtn.addEventListener("click",function(){openSheetEditOrder(item);});
+  append(row,chk,ico,info,qty,eBtn);return row;
+}
+
+function openSheetAddOrder(freq){openSheet(function(body){renderOrderForm(body,null,freq||"giornaliero");});}
+function openSheetEditOrder(item){openSheet(function(body){renderOrderForm(body,item,null);});}
+function renderOrderForm(body,init,defaultFreq){
+  body.innerHTML="";var isEdit=!!(init&&init.id!==undefined);
+  var f={nome:"",partita:S.profile.partita,qty:fmtQty(init&&init.qty!=null?init.qty:1),unit:"pz",freq:defaultFreq||"giornaliero",note:""};
+  if(init)Object.assign(f,init,{qty:fmtQty(init.qty!=null?init.qty:1)});
+  body.appendChild(el("div",{style:"font-size:19px;font-weight:800;color:"+TX0+";margin-bottom:20px",text:isEdit?"✏️ Modifica voce":"📋 Aggiungi da ordinare"}));
+  body.appendChild(mkField("Nome *","text","es. Uova, Panna fresca…",f.nome,function(v){f.nome=v;},{autofocus:true}));
+  var fW=el("div",{style:"margin-bottom:14px"});fW.appendChild(el("label",{class:"lbl",text:"Frequenza"}));
+  var fG=el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"});
+  [{v:"giornaliero",ico:"📅",lbl:"Giornaliero",col:"#D97706"},{v:"settimanale",ico:"🗓",lbl:"Settimanale",col:"#0284C7"}].forEach(function(it){(function(it){var sel=f.freq===it.v;var b=el("button",{type:"button",class:"btn",style:"flex-direction:column;gap:4px;font-size:14px;font-weight:700;padding:14px 10px;border-radius:14px;border:2px solid "+(sel?it.col:"rgba(0,0,0,.10)")+";background:"+(sel?it.col+"12":"#fff")+";color:"+(sel?it.col:TX2)+";width:100%;transition:all .15s"});b.innerHTML="<span style='font-size:22px'>"+it.ico+"</span><span>"+it.lbl+"</span>";b.addEventListener("click",function(){f.freq=it.v;renderOrderForm(body,Object.assign({},f,{id:isEdit?init.id:undefined}),null);});fG.appendChild(b);})(it);});
+  fW.appendChild(fG);body.appendChild(fW);
+  var qRow=el("div",{style:"display:grid;grid-template-columns:3fr 2fr;gap:10px;margin-bottom:14px"});var qD=el("div");qD.appendChild(el("label",{class:"lbl",text:"Quantità"}));qD.appendChild(mkQty(f.qty,function(v){f.qty=v;}));qRow.appendChild(qD);var uD=el("div");uD.appendChild(el("label",{class:"lbl",text:"Unità"}));var uS=el("select",{class:"inp sel",style:"height:54px"});UNITS.forEach(function(u){var o=el("option",{value:u,text:u});if(u===f.unit)o.selected=true;uS.appendChild(o);});uS.addEventListener("change",function(){f.unit=uS.value;});uD.appendChild(uS);qRow.appendChild(uD);body.appendChild(qRow);
+  body.appendChild(mkField("Note","text","es. marca specifica…",f.note||"",function(v){f.note=v;}));
+  var bRow=el("div",{style:"display:flex;gap:10px;margin-top:4px"});
+  var cB=el("button",{type:"button",class:"btn btn-sq",text:"✕"});cB.addEventListener("click",closeSheet);
+  var sB=mkBtn(isEdit?"✅ Salva":"📋 Aggiungi","primary full",function(){var nome=(f.nome||"").trim();if(!nome){flash("Inserisci il nome","err");return;}if(parseQty(f.qty)<=0){flash("La quantità deve essere > 0","err");return;}doSaveOrder(Object.assign({},f,{nome:nome,qty:parseQty(f.qty),id:isEdit?init.id:undefined}));});
+  append(bRow,cB,sB);if(isEdit){var dB=el("button",{type:"button",class:"btn btn-sq danger",text:"🗑"});dB.addEventListener("click",function(){doAskDeleteOrder(init.id);});bRow.appendChild(dB);}
+  body.appendChild(bRow);body.appendChild(el("div",{style:"height:10px"}));
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  TAB PRODUZIONE — Ordine per data di produzione con Lotto/DDT/Scad
+// ══════════════════════════════════════════════════════════════════════
+function renderProduzione(area){
+  area.innerHTML="";
+  var scroll=el("div",{style:"flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 14px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 80px)"});
+
+  // Header
+  var hBox=el("div",{style:"background:linear-gradient(135deg,#0A1628,#1e3a5f);border-radius:16px;padding:16px;margin-bottom:14px;color:#fff"});
+  hBox.innerHTML="<div style='font-size:16px;font-weight:800;margin-bottom:3px'>📅 Ordine di Produzione</div><div style='font-size:11px;opacity:.7'>Prodotti in ordine di data congelazione, con lotto e scadenza</div>";
+  scroll.appendChild(hBox);
+
+  // Show own-partition items only (sorted by production date)
+  var myItems=S.items.filter(function(x){return x._acct===S.profile.partita;});
+  myItems.sort(function(a,b){var da=a.dc||"";var db=b.dc||"";return da>db?1:da<db?-1:0;});
+
+  if(!myItems.length){
+    scroll.innerHTML+="<div style='text-align:center;padding:60px 20px;color:"+TX2+";font-size:14px'>Nessun prodotto nella tua partita<br><small>Aggiungi articoli dalla tab Giacenza</small></div>";
+    area.appendChild(scroll);return;
+  }
+
+  // Group by date
+  var byDate={};myItems.forEach(function(x){var d=x.dc||"N/D";if(!byDate[d])byDate[d]=[];byDate[d].push(x);});
+  var dates=Object.keys(byDate).sort();
+  dates.forEach(function(d){
+    var dateLabel=d==="N/D"?"📦 Data sconosciuta":"📅 "+d;
+    var sh=el("div",{style:"font-size:10px;font-weight:800;color:#0A1628;letter-spacing:.5px;text-transform:uppercase;padding:10px 0 6px;border-bottom:1px solid rgba(0,0,0,.08);margin-bottom:8px"});sh.textContent=dateLabel;scroll.appendChild(sh);
+    byDate[d].forEach(function(item){
+      var tipoKey=item.tipo||item.cat||getTipoDefault();var p=getTipo(tipoKey);var dl=daysLeft(item.scad);var ec=expiryColor(dl);
+      var row=el("div",{style:"background:#fff;border-radius:14px;border:1px solid rgba(0,0,0,.08);border-left:4px solid "+p.col+";padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,0,0,.05);cursor:pointer"});
+      row.innerHTML=
+        "<div style='display:flex;align-items:center;gap:10px'>"+
+        "<div style='width:36px;height:36px;border-radius:9px;background:"+p.bg+";border:1px solid "+p.bd+";display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0'>"+p.ico+"</div>"+
+        "<div style='flex:1;min-width:0'>"+
+          "<div style='font-size:14px;font-weight:800;color:"+TX0+";overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(item.nome)+"</div>"+
+          "<div style='display:flex;flex-wrap:wrap;gap:5px;margin-top:3px'>"+
+            (item.lotto?"<span style='font-size:9px;font-weight:700;padding:2px 7px;border-radius:5px;background:rgba(2,132,199,.1);color:#0284C7;border:1px solid rgba(2,132,199,.2)'>L: "+esc(item.lotto)+"</span>":"")+
+            (item.ddt?"<span style='font-size:9px;font-weight:700;padding:2px 7px;border-radius:5px;background:rgba(109,40,217,.1);color:#6D28D9;border:1px solid rgba(109,40,217,.2)'>DDT: "+esc(item.ddt)+"</span>":"")+
+            (dl!==null?"<span style='font-size:9px;font-weight:700;padding:2px 7px;border-radius:5px;background:"+ec.bg+";color:"+ec.col+"'>Scad: "+expiryLabel(dl)+"</span>":"")+
+          "</div>"+
+        "</div>"+
+        "<div style='text-align:right;flex-shrink:0'><div style='font-size:18px;font-weight:900;color:"+p.col+";line-height:1'>"+esc(fmtQty(item.qty))+"</div><div style='font-size:10px;color:"+TX2+";font-weight:600'>"+esc(item.unit)+"</div></div>"+
+        "</div>";
+      row.addEventListener("click",function(){openSheetDetail(item);});
+      scroll.appendChild(row);
+    });
+  });
+  area.appendChild(scroll);
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  TAB LISTA DELLA SPESA — scala automaticamente da congelatore
+// ══════════════════════════════════════════════════════════════════════
+function persistSpesa(){stor.set(ACCT.spesa(S.profile.partita),{items:S.spesa});}
+
+function renderSpesa(area){
+  area.innerHTML="";
+  var TIPI=getTipi();var TK=getTipiKeys();
+
+  // Auto-generate suggestions based on items below threshold
+  var scroll=el("div",{style:"flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 14px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 80px)"});
+
+  // Pending items
+  var pending=S.spesa.filter(function(x){return !x.done;});
+  var done=S.spesa.filter(function(x){return !!x.done;});
+
+  // Header
+  var hBox=el("div",{style:"background:linear-gradient(135deg,#059669,#10B981);border-radius:16px;padding:16px;margin-bottom:14px;color:#fff"});
+  hBox.innerHTML="<div style='font-size:16px;font-weight:800;margin-bottom:3px'>🛒 Lista della Spesa</div><div style='font-size:11px;opacity:.8'>"+pending.length+" da acquistare · "+done.length+" completati. Acquistando, la quantità viene aggiunta al congelatore.</div>";
+  scroll.appendChild(hBox);
+
+  // Pending
+  if(pending.length){
+    var pSh=el("div",{style:"font-size:10px;font-weight:800;color:#059669;letter-spacing:.5px;text-transform:uppercase;padding:8px 0 6px"});pSh.textContent="📋 Da acquistare";scroll.appendChild(pSh);
+    pending.forEach(function(si){scroll.appendChild(buildSpesaRow(si,false));});
+  }else{
+    var empty=el("div",{style:"text-align:center;padding:30px 20px;background:#f0fdf4;border-radius:16px;border:1px dashed rgba(5,150,105,.3);margin-bottom:14px"});
+    empty.innerHTML="<div style='font-size:32px;margin-bottom:8px'>✅</div><div style='font-size:13px;font-weight:700;color:#059669'>Lista vuota — tutto acquistato!</div><div style='font-size:11px;color:"+TX2+";margin-top:4px'>Tocca + per aggiungere articoli</div>";
+    scroll.appendChild(empty);
+  }
+
+  // Done
+  if(done.length){
+    var dSh=el("div",{style:"font-size:10px;font-weight:800;color:"+TX2+";letter-spacing:.5px;text-transform:uppercase;padding:12px 0 6px"});dSh.textContent="✓ Acquistati";scroll.appendChild(dSh);
+    done.forEach(function(si){scroll.appendChild(buildSpesaRow(si,true));});
+    var clearBtn=mkBtn("🗑 Svuota acquistati","ghost full",function(){S.spesa=S.spesa.filter(function(x){return !x.done;});persistSpesa();renderSpesa(area);});clearBtn.style.marginTop="8px";scroll.appendChild(clearBtn);
+  }
+
+  area.appendChild(scroll);
+}
+
+function buildSpesaRow(si,isDone){
+  var tipoKey=si.tipo||getTipoDefault();var p=getTipo(tipoKey);
+  var row=el("div",{style:"background:#fff;border-radius:14px;border:1px solid "+(isDone?"rgba(0,0,0,.06)":p.bd)+";border-left:4px solid "+(isDone?"rgba(0,0,0,.1)":p.col)+";padding:12px 14px;margin-bottom:8px;opacity:"+(isDone?".55":"1")+";box-shadow:0 1px 4px rgba(0,0,0,.05)"});
+  var inner=el("div",{style:"display:flex;align-items:center;gap:10px"});
+  var chk=el("button",{type:"button",style:"width:34px;height:34px;border-radius:9px;flex-shrink:0;border:2px solid "+(isDone?"#059669":"rgba(0,0,0,.15)")+";background:"+(isDone?"rgba(5,150,105,.12)":"transparent")+";display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;touch-action:manipulation",text:isDone?"✓":""});
+  chk.addEventListener("click",function(){if(!isDone){openSheetReceiveSpesa(si);}else{si.done=false;persistSpesa();renderSpesa(document.getElementById("main-area"));}});
+  var ico=el("div",{style:"width:36px;height:36px;border-radius:9px;background:"+p.bg+";flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px"});ico.textContent=p.ico;
+  var info=el("div",{style:"flex:1;min-width:0"});
+  info.innerHTML="<div style='font-size:14px;font-weight:700;color:"+TX0+";text-decoration:"+(isDone?"line-through":"none")+";white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>"+esc(si.nome)+"</div>"+
+    "<div style='font-size:11px;color:"+TX2+";margin-top:1px;font-weight:600'>"+p.ico+" "+p.label+(si.note?" · "+esc(si.note):"")+"</div>";
+  var qty=el("div",{style:"text-align:right;flex-shrink:0"});
+  qty.innerHTML="<div style='font-size:15px;font-weight:800;color:"+(isDone?TX2:p.col)+"'>"+esc(fmtQty(si.qty))+"</div><div style='font-size:10px;color:"+TX2+";font-weight:600'>"+esc(si.unit)+"</div>";
+  var eBtn=el("button",{type:"button",class:"btn btn-sq sm",text:"✏️"});
+  eBtn.addEventListener("click",function(){openSheetAddSpesa(si);});
+  append(inner,chk,ico,info,qty,eBtn);row.appendChild(inner);return row;
+}
+
+function openSheetAddSpesa(init){
+  openSheet(function(body){
+    var TIPI=getTipi();var TK=getTipiKeys();
+    var isEdit=!!(init&&init.id);
+    var f={nome:"",tipo:TK[0],qty:"1",unit:"kg",note:""};
+    if(init)Object.assign(f,{nome:init.nome||"",tipo:init.tipo||TK[0],qty:fmtQty(init.qty)||"1",unit:init.unit||"kg",note:init.note||""});
+    body.appendChild(el("div",{style:"font-size:17px;font-weight:800;color:"+TX0+";margin-bottom:18px",text:isEdit?"✏️ Modifica articolo":"🛒 Aggiungi alla spesa"}));
+    body.appendChild(mkField("Prodotto *","text","es. Panna fresca, Salmone…",f.nome,function(v){f.nome=v;},{autofocus:true}));
+    var cW=el("div",{style:"margin-bottom:14px"});cW.appendChild(el("label",{class:"lbl",text:"Categoria"}));var cS=el("select",{class:"inp sel"});TK.forEach(function(k){var t=TIPI[k];var o=el("option",{value:k,text:t.ico+" "+t.label});if(k===f.tipo)o.selected=true;cS.appendChild(o);});cS.addEventListener("change",function(){f.tipo=cS.value;});cW.appendChild(cS);body.appendChild(cW);
+    var qRow=el("div",{style:"display:grid;grid-template-columns:3fr 2fr;gap:10px;margin-bottom:14px"});var qD=el("div");qD.appendChild(el("label",{class:"lbl",text:"Quantità"}));qD.appendChild(mkQty(f.qty,function(v){f.qty=v;}));qRow.appendChild(qD);var uD=el("div");uD.appendChild(el("label",{class:"lbl",text:"Unità"}));var uS=el("select",{class:"inp sel",style:"height:54px"});UNITS.forEach(function(u){var o=el("option",{value:u,text:u});if(u===f.unit)o.selected=true;uS.appendChild(o);});uS.addEventListener("change",function(){f.unit=uS.value;});uD.appendChild(uS);qRow.appendChild(uD);body.appendChild(qRow);
+    body.appendChild(mkField("Note","text","es. senza glutine…",f.note||"",function(v){f.note=v;}));
+    var bRow=el("div",{style:"display:flex;gap:10px;margin-top:4px"});
+    var cB=el("button",{type:"button",class:"btn btn-sq",text:"✕"});cB.addEventListener("click",closeSheet);
+    var sB=mkBtn(isEdit?"✅ Salva":"🛒 Aggiungi","primary full",function(){
+      var nome=(f.nome||"").trim();if(!nome){flash("Inserisci il prodotto","err");return;}
+      if(isEdit){for(var i=0;i<S.spesa.length;i++){if(S.spesa[i].id===init.id){S.spesa[i]=Object.assign({},S.spesa[i],{nome:nome,tipo:f.tipo,qty:parseQty(f.qty),unit:f.unit,note:f.note});break;}}}
+      else{S.spesa.push({id:uid(),nome:nome,tipo:f.tipo,qty:parseQty(f.qty),unit:f.unit,note:f.note,done:false});}
+      persistSpesa();flash(isEdit?"✅ Salvato":"🛒 Aggiunto!");closeSheet();refreshAll();
+    });
+    append(bRow,cB,sB);
+    if(isEdit){var dB=el("button",{type:"button",class:"btn btn-sq danger",text:"🗑"});dB.addEventListener("click",function(){S.spesa=S.spesa.filter(function(x){return x.id!==init.id;});persistSpesa();flash("🗑 Rimosso","info");closeSheet();refreshAll();});bRow.appendChild(dB);}
+    body.appendChild(bRow);body.appendChild(el("div",{style:"height:10px"}));
+  });
+}
+
+function openSheetReceiveSpesa(si){
+  openSheet(function(body){
+    body.appendChild(el("div",{style:"font-size:17px;font-weight:800;color:"+TX0+";margin-bottom:4px",text:"✅ Ricevuto merce"}));
+    body.appendChild(el("div",{style:"font-size:13px;color:"+TX2+";margin-bottom:18px;line-height:1.5",html:"<strong>"+esc(si.nome)+"</strong><br>Compila lotto e scadenza, poi la qty viene aggiunta al congelatore."}));
+    var f={qty:si.qty,unit:si.unit,lotto:"",ddt:"",scad:"",dc:today()};
+    var qRow=el("div",{style:"display:grid;grid-template-columns:3fr 2fr;gap:10px;margin-bottom:14px"});var qD=el("div");qD.appendChild(el("label",{class:"lbl",text:"Quantità ricevuta"}));qD.appendChild(mkQty(f.qty,function(v){f.qty=v;}));qRow.appendChild(qD);var uD=el("div");uD.appendChild(el("label",{class:"lbl",text:"Unità"}));var uS=el("select",{class:"inp sel",style:"height:54px"});UNITS.forEach(function(u){var o=el("option",{value:u,text:u});if(u===f.unit)o.selected=true;uS.appendChild(o);});uS.addEventListener("change",function(){f.unit=uS.value;});uD.appendChild(uS);qRow.appendChild(uD);body.appendChild(qRow);
+    var lotBox=el("div",{class:"lotto-box"});lotBox.appendChild(el("div",{class:"lotto-title",text:"📋 Tracciabilità"}));var lotGrid=el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:10px"});var lD=el("div");lD.appendChild(el("label",{class:"lbl",text:"N° Lotto"}));var lI=el("input",{class:"inp",type:"text",placeholder:"es. L2024-001",autocomplete:"off",value:""});lI.addEventListener("input",function(){f.lotto=lI.value;});lD.appendChild(lI);var dD=el("div");dD.appendChild(el("label",{class:"lbl",text:"N° DDT"}));var dI=el("input",{class:"inp",type:"text",placeholder:"es. DDT-0042",autocomplete:"off",value:""});dI.addEventListener("input",function(){f.ddt=dI.value;});dD.appendChild(dI);append(lotGrid,lD,dD);lotBox.appendChild(lotGrid);body.appendChild(lotBox);
+    body.appendChild(mkField("Scadenza","date","",f.scad,function(v){f.scad=v;}));
+    var bRow=el("div",{style:"display:flex;gap:10px;margin-top:4px"});
+    var cB=el("button",{type:"button",class:"btn btn-sq",text:"✕"});cB.addEventListener("click",closeSheet);
+    var sB=mkBtn("❄️ Aggiungi al congelatore","primary full",function(){
+      var newItem={id:uid(),nome:si.nome,tipo:si.tipo||getTipoDefault(),cat:si.tipo||getTipoDefault(),qty:parseQty(f.qty),unit:f.unit,dc:f.dc,scad:f.scad,lotto:f.lotto,ddt:f.ddt,note:"← Spesa",_acct:S.profile.partita};
+      S.items.push(newItem);persistItems();
+      // Mark spesa item as done
+      for(var i=0;i<S.spesa.length;i++){if(S.spesa[i].id===si.id){S.spesa[i].done=true;break;}}
+      persistSpesa();flash("❄️ Aggiunto al congelatore!");closeSheet();refreshAll();
+    });
+    append(bRow,cB,sB);body.appendChild(bRow);body.appendChild(el("div",{style:"height:10px"}));
+  });
+}
+
+
+function renderStats(area){
+  area.innerHTML="";var scroll=el("div",{style:"flex:1;overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 68px)"});
+  var tot=S.items.length;var exp=S.items.filter(function(x){var d=daysLeft(x.scad);return d!==null&&d<0;}).length;var warn=S.items.filter(function(x){var d=daysLeft(x.scad);return d!==null&&d>=0&&d<=14;}).length;var ok=tot-exp-warn;
+  var grid=el("div",{class:"stat-grid"});
+  [[tot,"Totale","#0284C7"],[exp,"Scaduti",RED],[warn,"In scadenza","#D97706"],[ok,"OK","#059669"]].forEach(function(r){var c=el("div",{class:"stat-card"});c.innerHTML="<div style='font-size:38px;font-weight:900;color:"+r[2]+";line-height:1'>"+r[0]+"</div><div style='font-size:10px;color:"+TX2+";margin-top:7px;text-transform:uppercase;letter-spacing:.5px;font-weight:700'>"+r[1]+"</div>";grid.appendChild(c);});scroll.appendChild(grid);
+  PK.forEach(function(k){var p=PARTITE[k];var list=S.items.filter(function(x){return x._acct===k;});if(!list.length)return;var pct=tot>0?Math.round(list.length/tot*100):0;var card=el("div",{style:"margin:5px 14px;background:#fff;border:1px solid "+p.bd+";border-left:4px solid "+p.col+";border-radius:14px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.05)"});card.innerHTML="<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px'><span style='font-weight:800;font-size:14px;color:"+TX0+"'>"+p.ico+" "+p.label+"</span><span style='font-weight:900;font-size:14px;color:"+p.col+"'>"+list.length+"</span></div><div style='height:5px;background:rgba(0,0,0,.06);border-radius:99px;overflow:hidden'><div style='height:100%;width:"+pct+"%;background:"+p.col+";border-radius:99px'></div></div>";list.forEach(function(x){(function(x){var tipoKey=x.tipo||x.cat||getTipoDefault();var tp=getTipo(tipoKey);var row=el("div",{style:"display:flex;justify-content:space-between;align-items:center;font-size:13px;cursor:pointer;padding:5px 0"});row.innerHTML="<span style='color:"+TX1+";overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%;font-weight:500'>"+esc(x.nome)+"</span><span style='font-weight:800;color:"+tp.col+";flex-shrink:0'>"+esc(fmtQty(x.qty))+" "+esc(x.unit)+"</span>";row.addEventListener("click",function(){openSheetDetail(x);});card.appendChild(row);})(x);});scroll.appendChild(card);});
+  area.appendChild(scroll);
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  AZIONI DATI
+// ══════════════════════════════════════════════════════════════════════
+function doSaveItem(f){
+  var isEdit=f.id!==undefined;var found=isEdit?findById(S.items,f.id):null;
+  var acct=(found&&found._acct)?found._acct:S.profile.partita;
+  var record=Object.assign({},f,{qty:parseQty(f.qty),_acct:acct});
+  if(isEdit){for(var i=0;i<S.items.length;i++){if(S.items[i].id===f.id){S.items[i]=record;break;}}}
+  else{record.id=uid();S.items.push(record);}
+  persistItems();flash(isEdit?"✅ Salvato":"❄️ Aggiunto!");closeSheet();refreshAll();
+}
+function doAdjQty(id,delta){
+  for(var i=0;i<S.items.length;i++){if(S.items[i].id===id){var nq=Math.max(0,Math.round((parseQty(S.items[i].qty)+delta)*1000)/1000);S.items[i]=Object.assign({},S.items[i],{qty:nq});break;}}
+  persistItems();
+  var area=document.getElementById("main-area");if(area&&S.tab==="home")renderHome(area);var hd=document.querySelector("header");if(hd)buildHeader(hd);
+}
+function doAskDeleteItem(id){var x=findById(S.items,id);showDlg('Eliminare "'+(x&&x.nome?x.nome:"il prodotto")+'"?',function(){S.items=S.items.filter(function(i){return i.id!==id;});removeFrigoFromBridge(id);persistItems();flash("🗑 Rimosso","info");closeSheet();refreshAll();});}
+function doSaveOrder(f){var isEdit=f.id!==undefined;if(isEdit){for(var i=0;i<S.orders.length;i++){if(S.orders[i].id===f.id){S.orders[i]=Object.assign({},f,{qty:parseQty(f.qty)});break;}}}else{var o=Object.assign({},f,{qty:parseQty(f.qty),id:uid()});S.orders.push(o);}persistOrders();flash(isEdit?"✅ Salvato":"📋 Aggiunto!");closeSheet();var area=document.getElementById("main-area");if(area&&S.tab==="ordini")renderOrdini(area);var nav=document.getElementById("main-nav");if(nav)buildNav(nav);}
+function doAskDeleteOrder(id){var x=findById(S.orders,id);showDlg('Eliminare "'+esc(x&&x.nome?x.nome:"la voce")+'"?',function(){S.orders=S.orders.filter(function(i){return i.id!==id;});persistOrders();flash("🗑 Rimosso","info");closeSheet();var area=document.getElementById("main-area");if(area&&S.tab==="ordini")renderOrdini(area);var nav=document.getElementById("main-nav");if(nav)buildNav(nav);});}
+function doToggleCheck(key){var idx=S.checks.indexOf(key);if(idx>=0)S.checks.splice(idx,1);else S.checks.push(key);persistChecks();var area=document.getElementById("main-area");if(area&&S.tab==="ordini")renderOrdini(area);var nav=document.getElementById("main-nav");if(nav)buildNav(nav);}
+function doResetChecks(freq){S.checks=S.checks.filter(function(k){return k.indexOf(freq+"-")!==0;});persistChecks();flash("↺ Reset "+freq,"info");var area=document.getElementById("main-area");if(area&&S.tab==="ordini")renderOrdini(area);var nav=document.getElementById("main-nav");if(nav)buildNav(nav);}
+
+// ══════════════════════════════════════════════════════════════════════
+//  IMPOSTAZIONI
+// ══════════════════════════════════════════════════════════════════════
+function openSheetSettings(){openSheet(function(b){renderSettings(b);});}
+function renderSettings(body){
+  body.innerHTML="";
+  body.appendChild(el("div",{style:"font-size:19px;font-weight:800;color:"+TX0+";margin-bottom:4px",text:"⚙️ Impostazioni"}));
+  body.appendChild(el("div",{style:"font-size:13px;color:"+TX2+";margin-bottom:20px",text:"Account: "+esc(S.profile.nome)+" · "+esc(PARTITE[S.profile.partita].label)}));
+  body.appendChild(el("div",{style:"font-size:12px;font-weight:700;color:"+TX2+";letter-spacing:.5px;text-transform:uppercase;margin-bottom:12px",text:"🔗 Sync Mise en Place"}));
+  var mepProds=getMepProds();
+  var syncInfo=el("div",{style:"background:rgba(10,22,40,.05);border:1px solid rgba(10,22,40,.15);border-radius:12px;padding:12px 14px;margin-bottom:14px"});
+  syncInfo.innerHTML="<div style='font-size:13px;font-weight:700;color:#0A1628;margin-bottom:4px'>◆ Sync Firebase attivo</div><div style='font-size:12px;color:"+TX2+";line-height:1.5'>Prodotti MeP nel bridge: <strong>"+mepProds.length+"</strong><br>Sync real-time Firestore cross-device.<br>Fallback localStorage: <code style='font-size:10px;background:#f3f4f6;padding:1px 4px;border-radius:4px'>"+BRIDGE_KEY+"</code></div>";
+  body.appendChild(syncInfo);
+  body.appendChild(el("div",{style:"font-size:12px;font-weight:700;color:"+TX2+";letter-spacing:.5px;text-transform:uppercase;margin-bottom:12px",text:"💾 Backup"}));
+  var eB=mkBtn("📦 Esporta backup JSON","ghost full",exportData);eB.style.marginBottom="10px";body.appendChild(eB);
+  var iL=el("label",{style:"display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;font-size:16px;border-radius:14px;padding:0 18px;font-weight:700;background:#f9fafb;border:1.5px solid rgba(0,0,0,.12);color:"+TX1+";cursor:pointer;width:100%;margin-bottom:10px;touch-action:manipulation",text:"📂 Importa backup JSON"});var iI=el("input",{type:"file",accept:".json",style:"display:none"});iI.addEventListener("change",function(){if(iI.files&&iI.files[0])importData(iI.files[0]);});iL.appendChild(iI);body.appendChild(iL);
+  body.appendChild(el("div",{style:"height:1px;background:rgba(0,0,0,.08);margin:16px 0"}));
+  var sw=mkBtn("⇄ Cambia partita","ghost full",function(){closeSheet();setTimeout(function(){stor.set(ACCT.profile,null);S.profile=null;S.orders=[];S.checks=[];renderOnboarding();document.getElementById("fab").classList.add("hidden");},350);});sw.style.marginBottom="10px";body.appendChild(sw);
+  body.appendChild(el("div",{style:"height:1px;background:rgba(0,0,0,.08);margin:16px 0"}));
+  body.appendChild(mkBtn("🗑 Elimina tutti i dati","danger full",function(){showDlg("Eliminare TUTTI i dati?",function(){PK.forEach(function(pk){stor.rm(ACCT.items(pk));stor.rm(ACCT.orders(pk));stor.rm(ACCT.checks(pk));});stor.rm(ACCT.profile);S.items=[];S.orders=[];S.checks=[];S.profile=null;flash("🗑 Eliminato","info");closeSheet();setTimeout(function(){renderOnboarding();document.getElementById("fab").classList.add("hidden");},350);});}));
+  body.appendChild(el("div",{style:"height:1px;background:rgba(0,0,0,.08);margin:16px 0"}));
+  body.appendChild(el("div",{style:"text-align:center;padding:8px 0",html:"<div style='font-size:13px;font-weight:700;color:"+TX2+"'>❄️ Congelatore Pro + ◆ MeP Sync</div><div style='font-size:12px;color:"+TX2+";margin-top:4px'>Bridge localStorage · GitHub Pages</div>"}));
+  body.appendChild(mkBtn("Chiudi","ghost full",closeSheet));body.appendChild(el("div",{style:"height:10px"}));
+}
+
+(function(){var sh=document.getElementById("sheet"),sy=0;sh.addEventListener("touchstart",function(e){sy=e.touches[0].clientY;},{passive:true});sh.addEventListener("touchmove",function(e){var dy=e.touches[0].clientY-sy;if(sh.scrollTop===0&&dy>0)e.preventDefault();if(sh.scrollTop+sh.clientHeight>=sh.scrollHeight&&dy<0)e.preventDefault();},{passive:false});})();
+
+window.addEventListener("load",function(){setTimeout(boot,80);});
+</script>
+</body>
+</html>
